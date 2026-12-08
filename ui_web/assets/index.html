@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Audiolector</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Barra superior de pestañas -->
+    <header class="topbar" role="tablist" aria-label="Secciones de Audiolector">
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="leer" id="tab-leer">Leer</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="lecturas" id="tab-lecturas">Mis lecturas</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="ajustes" id="tab-ajustes">Ajustes</button>
+    </header>
+
+    <!-- Cuerpo principal -->
+    <main class="stage">
+      <!-- ==================== PESTAÑA LEER ==================== -->
+      <section class="vista activa" id="vista-leer" role="tabpanel" aria-labelledby="tab-leer">
+        <div class="leer-layout">
+          <div class="leer-mesa" id="leer-mesa"></div>
+          <aside class="leer-lado" id="leer-lado"></aside>
+        </div>
+      </section>
+
+      <!-- ==================== PESTAÑA MIS LECTURAS ==================== -->
+      <section class="vista" id="vista-lecturas" role="tabpanel" aria-labelledby="tab-lecturas">
+        <div class="lecturas-shell">
+          <div class="lecturas-top">
+            <div class="lecturas-cab">
+              <h1 class="h-titulo">Mis lecturas</h1>
+              <p class="h-sub">Todo lo que has convertido en audio, lo más nuevo arriba.</p>
+            </div>
+            <div class="lecturas-barra oculto" id="lec-barra">
+              <div class="buscador-wrap">
+                <span class="buscador-ic" id="lec-lupa-ic" aria-hidden="true"></span>
+                <input
+                  type="text"
+                  id="lec-buscar"
+                  class="buscador-input"
+                  placeholder="Buscar por título, documento, voz o etiqueta  (Ctrl+F)"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <button class="buscador-limpiar oculto" id="lec-buscar-limpiar" title="Borrar búsqueda" aria-label="Borrar búsqueda"></button>
+              </div>
+              <div class="segmentado" id="lec-filtro" role="group" aria-label="Filtrar lecturas"></div>
+            </div>
+            <div class="lecturas-etiquetas oculto" id="lec-etiquetas"></div>
+          </div>
+
+          <div class="lecturas-scroll" id="lec-scroll">
+            <div class="lecturas-lista" id="lec-lista"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PESTAÑA AJUSTES ==================== -->
+      <section class="vista" id="vista-ajustes" role="tabpanel" aria-labelledby="tab-ajustes">
+        <div class="ajustes-scroll" id="aj-scroll">
+          <div class="ajustes-cont" id="aj-cont"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Pie contextual fijo -->
+    <footer class="footer" id="pie">
+      <div class="footer-izq">
+        <span class="footer-ic oculto" id="pie-icono" aria-hidden="true"></span>
+        <div class="footer-textos">
+          <div class="footer-fila" id="pie-fila">
+            <span class="footer-titulo oculto" id="pie-titulo"></span>
+            <span class="footer-detalle oculto" id="pie-detalle"></span>
+          </div>
+          <div class="footer-sub oculto" id="pie-sub"></div>
+          <div class="barra-pista barra-pie oculto" id="pie-barra-wrap">
+            <div class="barra-lleno" id="pie-barra"></div>
+          </div>
+        </div>
+      </div>
+      <div class="footer-botones" id="pie-botones"></div>
+    </footer>
+  </div>
+
+  <!-- Superposición de arrastrar y soltar -->
+  <div class="drop-overlay oculto" id="drop-overlay" aria-hidden="true">
+    <div class="drop-overlay-caja">
+      <div class="drop-overlay-ic" id="drop-overlay-ic"></div>
+      <div class="drop-overlay-titulo">Suelta el documento aquí</div>
+      <div class="drop-overlay-sub">PDF, Word, PowerPoint, Excel, imagen o carpeta ya convertida</div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ETIQUETAS ==================== -->
+  <div class="modal-backdrop oculto" id="modal-etiquetas" role="dialog" aria-modal="true" aria-labelledby="etq-modal-titulo">
+    <div class="modal-card modal-md">
+      <div class="modal-body">
+        <h2 class="modal-titulo" id="etq-modal-titulo">Etiquetas</h2>
+        <p class="modal-sub" id="etq-modal-lectura"></p>
+        <div class="buscador-wrap modal-buscador">
+          <span class="buscador-ic" id="etq-ic" aria-hidden="true"></span>
+          <input
+            type="text"
+            id="etq-input"
+            class="buscador-input"
+            placeholder="Busca una o escribe una nueva y pulsa Enter"
+            autocomplete="off"
+          />
+          <button class="buscador-limpiar oculto" id="etq-input-limpiar" title="Borrar" aria-label="Borrar"></button>
+        </div>
+        <div class="etq-lista" id="etq-lista"></div>
+      </div>
+      <div class="modal-footer">
+        <span class="modal-nota">Se guarda al momento.</span>
+        <button class="btn btn-primario" id="etq-cerrar">Listo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: RENOMBRAR ==================== -->
+  <div class="modal-backdrop oculto" id="modal-renombrar" role="dialog" aria-modal="true" aria-labelledby="ren-modal-titulo">
+    <div class="modal-card modal-md">
+      <div class="modal-body">
+        <h2 class="modal-titulo" id="ren-modal-titulo">Cambiar el nombre</h2>
+        <p class="modal-sub">Así se verá en Mis lecturas, en el visor y en el iPhone.</p>
+        <div class="buscador-wrap modal-buscador">
+          <span class="buscador-ic" id="ren-ic" aria-hidden="true"></span>
+          <input
+            type="text"
+            id="ren-input"
+            class="buscador-input"
+            placeholder="Escribe el nombre"
+            autocomplete="off"
+          />
+          <button class="buscador-limpiar oculto" id="ren-input-limpiar" title="Borrar" aria-label="Borrar"></button>
+        </div>
+        <div class="ren-sugerencias" id="ren-sugerencias"></div>
+      </div>
+      <div class="modal-footer modal-footer-end">
+        <button class="btn btn-secundario" id="ren-cancelar">Cancelar</button>
+        <button class="btn btn-primario" id="ren-guardar">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIRMAR / AVISO ==================== -->
+  <div class="modal-backdrop oculto" id="modal-confirmar" role="dialog" aria-modal="true" aria-labelledby="conf-titulo">
+    <div class="modal-card modal-md">
+      <div class="modal-body">
+        <div class="modal-cab">
+          <span class="modal-cab-ic oculto" id="conf-icono" aria-hidden="true"></span>
+          <h2 class="modal-titulo" id="conf-titulo"></h2>
+        </div>
+        <p class="conf-nombre oculto" id="conf-nombre"></p>
+        <p class="conf-aviso oculto" id="conf-aviso"></p>
+        <ul class="conf-lineas oculto" id="conf-lineas"></ul>
+        <p class="conf-mensaje oculto" id="conf-mensaje"></p>
+      </div>
+      <div class="modal-footer modal-footer-end" id="conf-botones"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: REGISTRO ==================== -->
+  <div class="modal-backdrop oculto" id="modal-registro" role="dialog" aria-modal="true" aria-labelledby="reg-titulo">
+    <div class="modal-card modal-lg">
+      <div class="modal-body modal-body-reg">
+        <div class="modal-cab modal-cab-between">
+          <h2 class="modal-titulo" id="reg-titulo">Registro de Audiolector</h2>
+          <button class="btn-icono" id="reg-cerrar-x" title="Cerrar" aria-label="Cerrar"></button>
+        </div>
+        <pre class="reg-texto selectable" id="reg-texto"></pre>
+      </div>
+      <div class="modal-footer">
+        <span class="modal-nota selectable" id="reg-ruta"></span>
+        <div class="modal-acciones">
+          <button class="btn btn-secundario" id="reg-copiar">Copiar todo</button>
+          <button class="btn btn-primario" id="reg-cerrar">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notificaciones discretas -->
+  <div class="toast-host" id="toast-host" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

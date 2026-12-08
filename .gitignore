@@ -1,0 +1,30 @@
+# Lecturas, libros y audios del usuario (NUNCA subir obras de terceros al repositorio)
+salidas/
+convertidos/
+muestras_voz/
+pruebas/articulo_ambientes_virtuales/
+pruebas/resolucion_1784_anexo_2/
+
+# Artefactos de compilación e instalador
+build/
+dist/
+dist_installer/
+*.spec.bak
+
+# Entornos, cachés y registros locales
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.log
+*.tmp
+*.mp3
+*.wav
+*.zip
+*.onnx
+*.bin
+*.pth
+*.pt
+*.safetensors
+.pytest_cache/
+x/

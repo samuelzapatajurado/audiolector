@@ -1,0 +1,248 @@
+// Prueba del indice del visor (visor.html) en Chrome sin ventana.
+//
+// Abre cada visor en Chrome headless (no aparece nada en la pantalla) y revisa
+// el indice: que liste los titulos y las paginas, que un clic en un titulo o en
+// una pagina lleve a su frase, que al pasar sobre un titulo se enciendan sus
+// paginas, que en pantallas angostas vaya encima y se cierre, y que en el
+// celular no se salga de la pantalla. Deja fotos en CARPETA_DE_FOTOS.
+//
+// Uso, con Node 22 o mas nuevo (trae WebSocket):
+//
+//     node pruebas\prueba_visor.mjs CARPETA_DE_FOTOS salidas\LECTURA\visor.html ...
+//
+// Variable: CHROME (ruta de chrome.exe).
+
+import {spawn} from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+
+const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const [fotos, ...visores] = process.argv.slice(2);
+if (!fotos || !visores.length) {
+  console.log('Uso: node pruebas\\prueba_visor.mjs CARPETA_DE_FOTOS VISOR.html ...');
+  process.exit(2);
+}
+fs.mkdirSync(fotos, {recursive: true});
+const espera = ms => new Promise(r => setTimeout(r, ms));
+let malas = 0;
+function revisar(cond, que) {
+  if (cond) console.log('  bien ', que);
+  else { malas++; console.log('  MAL  ', que); }
+}
+
+const perfil = fs.mkdtempSync(path.join(os.tmpdir(), 'audiolector_visor_'));
+const puerto = 9300 + Math.floor(Math.random() * 500);
+const chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', `--remote-debugging-port=${puerto}`,
+  `--user-data-dir=${perfil}`, '--mute-audio', '--no-first-run', 'about:blank'], {stdio: 'ignore', windowsHide: true});
+
+async function pestana() {
+  for (let i = 0; i < 60; i++) {
+    try {
+      const l = await (await fetch(`http://127.0.0.1:${puerto}/json/list`)).json();
+      const p = l.find(x => x.type === 'page');
+      if (p) return p.webSocketDebuggerUrl;
+    } catch {}
+    await espera(250);
+  }
+  throw new Error('Chrome no respondió');
+}
+
+const ws = new WebSocket(await pestana());
+await new Promise(r => ws.addEventListener('open', r));
+let id = 0;
+const pend = new Map(), errores = [];
+ws.addEventListener('message', e => {
+  const m = JSON.parse(e.data);
+  if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); }
+  if (m.method === 'Runtime.exceptionThrown') errores.push(m.params.exceptionDetails.exception?.description || 'error');
+  if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errores.push(m.params.args.map(a => a.value).join(' '));
+});
+const cdp = (method, params = {}) => new Promise(r => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({id: i, method, params})); });
+const evaluar = async expr => {
+  const r = await cdp('Runtime.evaluate', {expression: expr, awaitPromise: true, returnByValue: true});
+  if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || expr);
+  return r.result?.result?.value;
+};
+async function vista(ancho, alto, movil = false) {
+  await cdp('Emulation.setDeviceMetricsOverride', {width: ancho, height: alto, deviceScaleFactor: 1, mobile: movil});
+}
+async function foto(nombre) {
+  const r = await cdp('Page.captureScreenshot', {format: 'png'});
+  fs.writeFileSync(path.join(fotos, nombre + '.png'), Buffer.from(r.result.data, 'base64'));
+}
+async function abrir(visor) {
+  await cdp('Page.navigate', {url: pathToFileURL(path.resolve(visor)).href});
+  for (let i = 0; i < 80; i++) {
+    await espera(250);
+    if (await evaluar(`document.readyState === 'complete' && typeof alSonar === 'function'`)) break;
+  }
+  await espera(400);
+}
+
+await cdp('Runtime.enable');
+await cdp('Page.enable');
+for (const visor of visores) {
+  const nombre = path.basename(path.dirname(path.resolve(visor)));
+  console.log(nombre);
+  errores.length = 0;
+  await evaluar(`try { localStorage.removeItem('audiolector-indice') } catch (e) {}`).catch(() => {});
+
+  // ---- pantalla ancha: el indice es una columna y abre solo
+  await vista(1500, 900);
+  await abrir(visor);
+  const base = await evaluar(`({titulos: I.length, filas: document.querySelectorAll('#titulos li[data-k]').length,
+    paginas: Object.keys(P).length, minis: document.querySelectorAll('.mini').length,
+    abierto: document.body.classList.contains('con-indice'),
+    rangos: I.every(s => s.pi <= s.pf && s.n <= s.hasta && s.hasta < F.length),
+    niveles: [...new Set(I.map(s => s.nivel))].sort().join(',')})`);
+  revisar(base.filas === base.titulos, `el índice lista los ${base.titulos} títulos (niveles ${base.niveles || 'ninguno'})`);
+  revisar(base.minis === base.paginas && base.paginas > 0, `la tira tiene las ${base.paginas} páginas`);
+  revisar(base.abierto, 'en pantalla ancha el índice abre solo');
+  revisar(base.rangos, 'cada sección empieza antes de donde termina, en páginas y en frases');
+  const caben = await evaluar(`(() => { const n = document.getElementById('indice').getBoundingClientRect(),
+      t = document.getElementById('tira').getBoundingClientRect();
+    return n.bottom <= innerHeight + 1 && t.bottom <= n.bottom + 1 && t.height > 60; })()`);
+  revisar(caben, 'el índice y la tira de páginas caben en la pantalla');
+
+  if (base.titulos) {
+    const k = Math.floor(base.titulos / 2);
+    const ir = await evaluar(`(() => { document.querySelector('#titulos li[data-k="${k}"]').click();
+      const s = I[${k}], aqui = document.querySelector('#titulos li.aqui');
+      return {aqui: aqui && +aqui.dataset.k, suena: document.getElementById('f' + F[s.n].n).classList.contains('suena'),
+              pie: document.getElementById('pie').textContent.includes(s.t), pagina: pagina === F[s.n].pag}; })()`);
+    revisar(ir.suena && ir.pagina, 'un clic en un título lleva a su primera frase y a su página');
+    revisar(ir.aqui !== null, 'el índice marca la sección que suena');
+    revisar(ir.pie, 'debajo de la página se nombra la sección');
+    await espera(600);
+    await foto(nombre + '_ancho');
+    const mira = await evaluar(`(() => { const li = document.querySelector('#titulos li[data-k="0"]');
+      li.dispatchEvent(new MouseEvent('mouseover', {bubbles: true}));
+      const s = I[0], esperadas = Object.keys(P).filter(n => +n >= s.pi && +n <= s.pf).length,
+            encendidas = document.querySelectorAll('.mini.seccion').length;
+      document.getElementById('titulos').dispatchEvent(new MouseEvent('mouseleave'));
+      return esperadas === encendidas && encendidas > 0; })()`);
+    revisar(mira, 'al pasar sobre un título se encienden sus páginas');
+  }
+  const paginas = await evaluar(`Object.keys(P).map(Number).sort((a, b) => a - b)`);
+  const destino = paginas[Math.floor(paginas.length * 2 / 3)];
+  const mini = await evaluar(`(() => { document.querySelector('.mini[data-p="${destino}"]').click();
+    return {pagina: actual >= 0 && F[actual].pag, esta: document.querySelector('.mini.esta')?.dataset.p}; })()`);
+  revisar(mini.pagina === destino && +mini.esta === destino, `un clic en la página ${destino} lleva a ella`);
+
+  // ---- acercar la pagina a la columna, y que siga la frase
+  const ESPERA_IMG = `new Promise(r => img.complete && img.naturalWidth ? r() : img.addEventListener('load', r, {once: true}))`;
+  const zoom = await evaluar(`(async () => {
+    const k = F.findIndex((f, j) => j > F.length / 3 && f.caja && P[f.pag] && COLUMNAS[j] && COLUMNAS[j][1] - COLUMNAS[j][0] < 600);
+    if (k < 0) return {nada: true};
+    if (modoPagina === 'columna') document.getElementById('acercar').click();
+    marcar(k); await ${ESPERA_IMG}; await new Promise(r => setTimeout(r, 300));
+    const antes = marco.offsetWidth;
+    document.getElementById('acercar').click();
+    await new Promise(r => setTimeout(r, 500));
+    const cerca = marco.offsetWidth, ve = renglonALaVista(), dice = document.getElementById('acercar').textContent;
+    const rr = (renglones.find(d => d.style.display !== 'none') || caja).getBoundingClientRect(), hh = hoja.getBoundingClientRect();
+    const diag = JSON.stringify({r: [rr.left, rr.top, rr.right, rr.bottom].map(Math.round), h: [hh.left, hh.top, hh.right, hh.bottom].map(Math.round),
+      st: hoja.scrollTop, sl: hoja.scrollLeft, alto: marco.offsetHeight, col: COLUMNAS[k], lin: F[k].lin, caja: F[k].caja});
+    marcar(k + 3); await new Promise(r => setTimeout(r, 700));
+    const sigue = F[k + 3].pag !== pagina || !F[k + 3].caja || renglonALaVista();
+    document.getElementById('acercar').click();
+    await new Promise(r => setTimeout(r, 300));
+    return {antes, cerca, ve, dice, sigue, vuelve: marco.offsetWidth === antes, hoja: hoja.clientWidth, diag}; })()`);
+  if (zoom.nada) console.log('  (sin páginas de dos columnas: no se prueba el zoom)');
+  else {
+    revisar(zoom.cerca > zoom.antes * 1.3 && zoom.dice === 'Página entera', `"Acercar" agranda la página a su columna (${zoom.antes} a ${zoom.cerca} px)`);
+    revisar(zoom.ve && zoom.sigue, 'acercada, la frase que suena queda a la vista y la sigue' + (zoom.ve && zoom.sigue ? '' : ' ' + zoom.diag + ' sigue=' + zoom.sigue));
+    revisar(zoom.vuelve, '"Página entera" la devuelve a su tamaño');
+  }
+
+  // ---- mirar a otro lado: el texto y la pagina se quedan quietos, con boton para volver
+  const libre = await evaluar(`(async () => {
+    const k = Math.floor(F.length / 2);
+    soltarTodo(); marcar(k); await new Promise(r => setTimeout(r, 800));
+    const art = document.querySelector('article');
+    scrollTo({top: 0, behavior: 'instant'});
+    art.dispatchEvent(new WheelEvent('wheel', {deltaY: -120, bubbles: true}));
+    const boton = !document.getElementById('volver-frase').hidden, y = scrollY;
+    marcar(k + 2); await new Promise(r => setTimeout(r, 700));
+    // (unos pocos pixeles los puede mover el cambio de pagina; lo que no debe es ir a la frase)
+    const quieto = Math.abs(scrollY - y) < 60 && !fraseALaVista(), movida = y + ' a ' + scrollY;
+    const b = document.getElementById('volver-frase'), visible = b.getBoundingClientRect().bottom <= innerHeight && b.getBoundingClientRect().top > 0;
+    b.click(); await new Promise(r => setTimeout(r, 2000));
+    const vuelve = b.hidden && fraseALaVista();
+    const rf = document.getElementById('f' + F[actual].n).getBoundingClientRect();
+    const diag = JSON.stringify({oculto: b.hidden, top: Math.round(rf.top), bottom: Math.round(rf.bottom), alto: innerHeight, y: scrollY});
+    // la pagina: se queda en la suya aunque la voz pase a otra
+    const p0 = pagina, otra = F.findIndex(f => f.pag && f.pag !== p0 && P[f.pag]);
+    if (modoPagina !== 'columna') document.getElementById('acercar').click();   // que la pagina tenga para donde moverse
+    hoja.scrollTop = 0;
+    hoja.dispatchEvent(new WheelEvent('wheel', {deltaY: 120, bubbles: true}));
+    const botonHoja = !document.getElementById('seguir-voz').hidden;
+    marcar(otra); await new Promise(r => setTimeout(r, 300));
+    const sigueEn = pagina === p0;
+    document.getElementById('seguir-voz').click(); await new Promise(r => setTimeout(r, 300));
+    const paso = pagina === F[otra].pag && document.getElementById('seguir-voz').hidden;
+    // si la frase vuelve a verse, sigue la voz sola
+    mirarAparte('texto'); libreTexto = Date.now() - 2000; revisado = 0;
+    document.getElementById('f' + F[actual].n).scrollIntoView({block: 'center', behavior: 'instant'});
+    quizaSoltar();
+    const sola = !libreTexto && document.getElementById('volver-frase').hidden;
+    document.getElementById('acercar').click();
+    return {boton, quieto, movida, visible, vuelve, botonHoja, sigueEn, paso, sola, diag}; })()`);
+  revisar(libre.boton && libre.visible, 'al mover el texto aparece "Volver a la frase" a la vista');
+  revisar(libre.quieto, 'mientras tanto el texto no salta a la frase que suena' + (libre.quieto ? '' : ' (' + libre.movida + ')'));
+  revisar(libre.vuelve, '"Volver a la frase" lleva a la frase que suena y se esconde' + (libre.vuelve ? '' : ' ' + libre.diag));
+  revisar(libre.botonHoja && libre.sigueEn, 'al mover la página aparece "Seguir la voz" y la página se queda');
+  revisar(libre.paso, '"Seguir la voz" pasa a la página que suena');
+  revisar(libre.sola, 'si la frase vuelve a quedar a la vista, sigue la voz sola');
+  await foto(nombre + '_zoom');
+
+  // ---- por donde iba: se guarda, al volver a abrir sigue ahi, y se puede empezar de cero
+  const METADATOS = `new Promise(r => audio.readyState ? r() : audio.addEventListener('loadedmetadata', r, {once: true}))`;
+  const puesto = await evaluar(`(async () => { await ${METADATOS};
+    audio.currentTime = Math.min(120, audio.duration / 2);
+    await new Promise(r => setTimeout(r, 400));
+    guardarPosicion();
+    return audio.currentTime; })()`);
+  await abrir(visor);
+  const sigue = await evaluar(`(async () => { await ${METADATOS}; await new Promise(r => setTimeout(r, 400));
+    return {aviso: !document.getElementById('seguir').hidden, t: audio.currentTime,
+            marcada: actual === cualSuena(${puesto} * 1000) && actual >= 0,
+            dice: document.getElementById('seguir-donde').textContent}; })()`);
+  revisar(sigue.aviso && Math.abs(sigue.t - puesto) < 1 && sigue.marcada,
+          `al volver a abrir sigue donde iba (${sigue.dice}) y marca esa frase`);
+  await foto(nombre + '_sigue');
+  const cero = await evaluar(`(async () => { document.getElementById('desde-cero').click();
+    await new Promise(r => setTimeout(r, 400));
+    return {t: audio.currentTime, aviso: !document.getElementById('seguir').hidden, guardado: localStorage.getItem(CLAVE)}; })()`);
+  revisar(cero.t < 1 && !cero.aviso && cero.guardado === null, '"Empezar desde el principio" vuelve a 0:00 y lo olvida');
+
+  // ---- pantalla mediana: el indice va encima, cerrado al abrir
+  await vista(1100, 800);
+  await abrir(visor);
+  const medio = await evaluar(`(() => { const cerrado = !document.body.classList.contains('con-indice');
+    document.getElementById('abrir-indice').click();
+    const n = document.getElementById('indice'), r = n.getBoundingClientRect();
+    return {cerrado, encima: getComputedStyle(n).position === 'fixed' && r.width > 200 && r.bottom <= innerHeight + 1}; })()`);
+  revisar(medio.cerrado, 'en pantalla mediana el índice empieza cerrado');
+  revisar(medio.encima, 'el botón Índice lo abre encima del texto');
+  await foto(nombre + '_medio');
+  const esc = await evaluar(`(() => { document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+    return !document.body.classList.contains('con-indice'); })()`);
+  revisar(esc, 'Esc lo cierra');
+
+  // ---- celular
+  await vista(390, 844, true);
+  await abrir(visor);
+  const movil = await evaluar(`(() => { document.getElementById('abrir-indice').click();
+    const r = document.getElementById('indice').getBoundingClientRect();
+    return r.right <= innerWidth + 1 && document.scrollingElement.scrollWidth <= innerWidth + 1; })()`);
+  revisar(movil, 'en el celular el índice cabe y la página no se corre de lado');
+  await foto(nombre + '_celular');
+  revisar(!errores.length, 'sin errores de la página' + (errores.length ? ': ' + errores.slice(0, 3).join(' | ') : ''));
+}
+ws.close();
+chrome.kill();
+console.log(malas ? `${malas} revisiones salieron mal` : 'Todo bien');
+process.exit(malas ? 1 : 0);
