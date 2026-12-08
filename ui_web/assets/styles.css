@@ -481,6 +481,25 @@ input, .selectable {
 }
 
 /* Estado plegado manual de la barra lateral */
+html.sb-collapsed-init .sidebar {
+  width: 60px;
+  padding: 14px 8px;
+  transition: none;
+}
+
+html.sb-collapsed-init .sidebar .sidebar-lbl,
+html.sb-collapsed-init .sidebar .sidebar-brand {
+  display: none;
+}
+
+html.sb-collapsed-init .sidebar .sidebar-brand-row,
+html.sb-collapsed-init .sidebar .nav-item,
+html.sb-collapsed-init .sidebar .shelf-btn {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
 .sidebar.is-collapsed {
   width: 60px;
   padding: 14px 8px;

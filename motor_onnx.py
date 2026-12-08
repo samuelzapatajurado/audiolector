@@ -15,6 +15,7 @@ Todos los modelos se guardan en una carpeta escribible de usuario
 pueda vivir instalada en `Program Files` (solo lectura).
 """
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -23,6 +24,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
@@ -148,25 +150,23 @@ def modelos_dir() -> Path:
     return Path(r"C:\Herramientas\audiolector\modelos_onnx")
 
 
+@lru_cache(maxsize=1)
 def disponible_voz() -> bool:
-    """True si `kokoro-onnx` y `onnxruntime` están instalados en este entorno."""
-    try:
-        import onnxruntime  # noqa: F401
-        import kokoro_onnx  # noqa: F401
-        return True
-    except ImportError:
-        return False
+    """True si `kokoro-onnx` y `onnxruntime` están instalados (sin importarlos en la GUI)."""
+    return (
+        importlib.util.find_spec("onnxruntime") is not None
+        and importlib.util.find_spec("kokoro_onnx") is not None
+    )
 
 
+@lru_cache(maxsize=1)
 def disponible_pdf() -> bool:
-    """True si `rapid-layout`, `rapidocr` y `onnxruntime` están instalados."""
-    try:
-        import onnxruntime  # noqa: F401
-        import rapid_layout  # noqa: F401
-        import rapidocr  # noqa: F401
-        return True
-    except ImportError:
-        return False
+    """True si `rapid-layout`, `rapidocr` y `onnxruntime` están instalados (sin importarlos en la GUI)."""
+    return (
+        importlib.util.find_spec("onnxruntime") is not None
+        and importlib.util.find_spec("rapid_layout") is not None
+        and importlib.util.find_spec("rapidocr") is not None
+    )
 
 
 def mineru_disponible(mineru_dir: Optional[Path] = None) -> bool:

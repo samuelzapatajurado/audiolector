@@ -136,7 +136,7 @@ def lanzar_web(
         on_theme_change=al_cambiar_tema,
     )
 
-    index_url = (ASSETS_DIR / "index.html").resolve().as_uri()
+    index_url = (ASSETS_DIR / "index.html").resolve().as_uri() + f"#tema={tema_ini}"
     window = webview.create_window(
         title=N.TITULO,
         url=index_url,

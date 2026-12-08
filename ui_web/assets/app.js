@@ -98,6 +98,7 @@
 
   let api = null;
   let dragDepth = 0;
+  let staticWired = false;
 
   const $ = (id) => document.getElementById(id);
 
@@ -1897,6 +1898,9 @@
 
   // ============================================================ Listeners globales
   function wireStaticEvents() {
+    if (staticWired) return;
+    staticWired = true;
+
     $("sidebar-brand-mark").innerHTML = ICONS.onda;
     $("btn-sidebar-toggle").innerHTML = ICONS.panel;
     $("nav-ic-leer").innerHTML = ICONS.navLeer;
@@ -1912,11 +1916,12 @@
     $("reg-cerrar-x").innerHTML = ICONS.equis;
     $("drop-overlay-ic").innerHTML = ICONS.doc;
 
-    // Restaurar estado plegado de la barra lateral
+    // Restaurar estado plegado de la barra lateral sin parpadeo inicial
     try {
       state.sidebarPlegada = localStorage.getItem("audiolector_sidebar_plegada") === "1";
     } catch (_) {}
     aplicarEstadoSidebar();
+    document.documentElement.classList.remove("sb-collapsed-init");
 
     $("btn-sidebar-toggle").addEventListener("click", () => {
       state.sidebarPlegada = !state.sidebarPlegada;
@@ -2186,6 +2191,9 @@
       mostrarAviso("Audiolector", "Error inicializando la interfaz: " + String(err));
     }
   }
+
+  // Pintar iconos y estado base de la barra lateral en el primer fotograma (antes de pywebviewready)
+  wireStaticEvents();
 
   if (window.pywebview && window.pywebview.api) {
     boot();
