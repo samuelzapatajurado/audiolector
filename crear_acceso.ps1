@@ -38,7 +38,10 @@ if (-not (Test-Path $ico)) {
 }
 $local = Join-Path $env:LOCALAPPDATA 'Audiolector'
 New-Item -ItemType Directory -Force -Path $local | Out-Null
-$icoLocal = Join-Path $local 'audiolector.ico'
+# El nombre de la copia lleva version: Windows guarda el dibujo del icono por la
+# ruta del .ico y no lo vuelve a leer aunque el archivo cambie. Al cambiar el
+# icono (COLOR_ICONO en ventana.py), subir este numero para que lo tome.
+$icoLocal = Join-Path $local 'audiolector-2.ico'
 Copy-Item $ico $icoLocal -Force
 
 # 3. Un acceso directo con AppUserModelID. WScript.Shell no sabe ponerlo,
