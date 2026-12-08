@@ -361,9 +361,9 @@ cambia en Project configuration › General › Visitor access › Project visib
 
 **Archivos de `celular/`:** `index.html` (las dos pantallas), `app.js` (lo
 guardado, el reproductor, el resaltado y la pantalla de bloqueo), `zip.js` (lee el
-paquete), `sw.js` (la guarda para usarla sin conexión), `estilo.css` (colores de
-la familia de MinerU), `manifest.webmanifest` e `iconos/` (los hace
-`ventana.py --iconos-celular`). **Al cambiar cualquiera, subir `VERSION` en
+paquete), `sw.js` (la guarda para usarla sin conexión), `estilo.css` (los colores
+de la ventana: papel cálido y acento terracota), `manifest.webmanifest` e
+`iconos/` (los hace `ventana.py --iconos-celular`, con el color `COLOR_ICONO`). **Al cambiar cualquiera, subir `VERSION` en
 `sw.js`**: si no, el iPhone sigue con la copia vieja.
 
 Si el audio guardado no se deja reproducir directamente, la app lo pide a su

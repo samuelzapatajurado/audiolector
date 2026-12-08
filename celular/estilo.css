@@ -1,16 +1,18 @@
 /* Audiolector para el celular.
-   Los colores son los de la ventana de Audiolector y de MinerU (tema "Papel"),
-   en claro y en oscuro; sigue el tema que tenga puesto el telefono. */
+   Los colores son los de la ventana de Audiolector (diseno Editorial y Biblioteca:
+   papel calido y acento terracota, ui_web/assets/styles.css), en claro y en oscuro;
+   sigue el tema que tenga puesto el telefono. El acento es el mismo del icono. */
 
 :root {
-  --fondo: #EEF0F3; --panel: #F7F8FA; --sup: #FFFFFF; --tinta: #1B2130; --tinta2: #3F4A5C; --gris: #556070;
-  --linea: #D9DEE6; --linea2: #E8EBF0; --borde: #C5CCD8; --acento: #2A63D4; --acento-h: #2456BC;
-  --acento-t: #2A63D4; --selec: #E3EBFA; --encima: #ECEFF3; --pista: #DDE2EA; --rojo-t: #9C1F18;
-  --marca: #FFE27A; --renglon: rgba(255, 210, 0, .5); --borde-caja: #E0A800; --mesa: #D9DEE6;
-  --omitido: #A23B2C; --toast: #1B2130;
+  --fondo: #F6F3EC; --panel: #FAF8F3; --sup: #FFFFFF; --tinta: #1C1917; --tinta2: #44403C; --gris: #6E6861;
+  --linea: #E5DFD3; --linea2: #EEE9DF; --borde: #D6CEBF; --acento: #B4532A; --acento-h: #9A421E;
+  --acento-ink: #FFFFFF; --acento-sombra: rgba(180, 83, 42, .28);
+  --acento-t: #9A421E; --selec: #F7E8DF; --encima: #F2EDE3; --pista: #E8E2D6; --rojo-t: #9C1F18;
+  --marca: #FFE27A; --renglon: rgba(255, 210, 0, .5); --borde-caja: #E0A800; --mesa: #E2DBCE;
+  --omitido: #7A7268; --toast: #1C1917; --velo: rgba(24, 20, 16, .44);
   --n-amarillo: rgba(255, 206, 0, .42); --n-verde: rgba(52, 186, 94, .30);
   --n-azul: rgba(64, 132, 255, .28); --n-rojo: rgba(232, 48, 40, .26); --subrayado: #D0342C;
-  --sombra: 0 1px 2px rgba(16, 24, 40, .05), 0 6px 20px rgba(16, 24, 40, .07);
+  --sombra: 0 1px 2px rgba(28, 25, 23, .05), 0 6px 20px rgba(28, 25, 23, .06);
   --letra-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --letra-texto: ui-serif, "New York", "Iowan Old Style", Georgia, "Times New Roman", serif;
   color-scheme: light;
@@ -18,11 +20,12 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --fondo: #13161D; --panel: #191D26; --sup: #1E222C; --tinta: #E8ECF4; --tinta2: #C5CCDA; --gris: #98A3B7;
-    --linea: #2C3341; --linea2: #252B37; --borde: #3B4457; --acento: #2F6BE0; --acento-h: #3D7BEA;
-    --acento-t: #7FB0FF; --selec: #27324B; --encima: #262C38; --pista: #2F3746; --rojo-t: #FF8F85;
-    --marca: #6A5A14; --renglon: rgba(255, 205, 0, .5); --borde-caja: #FFD24A; --mesa: #0D1015;
-    --omitido: #E58F80; --toast: #2F3644;
+    --fondo: #151412; --panel: #1B1916; --sup: #211F1B; --tinta: #F3EFE6; --tinta2: #D4CEC2; --gris: #A39B8F;
+    --linea: #2F2B25; --linea2: #28251F; --borde: #3E3931; --acento: #D97745; --acento-h: #E58756;
+    --acento-ink: #171310; --acento-sombra: rgba(0, 0, 0, .35);
+    --acento-t: #F0A176; --selec: #332319; --encima: #2A2722; --pista: #2B2721; --rojo-t: #FF8F85;
+    --marca: #6A5A14; --renglon: rgba(255, 205, 0, .5); --borde-caja: #FFD24A; --mesa: #0E0D0B;
+    --omitido: #9C9488; --toast: #34302A; --velo: rgba(8, 7, 6, .66);
     --n-amarillo: rgba(255, 214, 10, .45); --n-verde: rgba(52, 186, 94, .32);
     --n-azul: rgba(64, 132, 255, .34); --n-rojo: rgba(255, 72, 64, .34); --subrayado: #FF7B72;
     --sombra: 0 1px 2px rgba(0, 0, 0, .35), 0 6px 20px rgba(0, 0, 0, .3);
@@ -62,9 +65,9 @@ body.en-lector #biblioteca { display: none; }
   color: var(--tinta); font-weight: 600; font-size: 16px; text-align: center;
 }
 .boton:active { background: var(--encima); }
-.boton.primario { background: var(--acento); border-color: var(--acento); color: #FFFFFF; }
+.boton.primario { background: var(--acento); border-color: var(--acento); color: var(--acento-ink); }
 .boton.primario:active { background: var(--acento-h); }
-.boton.grande { min-height: 56px; font-size: 17px; border-radius: 16px; box-shadow: 0 3px 12px rgba(42, 99, 212, .28); }
+.boton.grande { min-height: 56px; font-size: 17px; border-radius: 16px; box-shadow: 0 3px 12px var(--acento-sombra); }
 .boton.peligro { color: var(--rojo-t); }
 .boton svg { width: 22px; height: 22px; stroke-width: 2.3; }
 
@@ -155,7 +158,7 @@ body.en-lector #biblioteca { display: none; }
   background: var(--sup); color: var(--tinta2); font-size: 14.5px; font-weight: 600; white-space: nowrap;
 }
 .chip small { font-size: 12.5px; font-weight: 500; opacity: .75; margin-left: 5px; }
-.chip[aria-pressed="true"] { background: var(--acento); border-color: var(--acento); color: #FFFFFF; }
+.chip[aria-pressed="true"] { background: var(--acento); border-color: var(--acento); color: var(--acento-ink); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips .chip { white-space: normal; text-align: left; padding: 6px 14px; }
 .chips .vacio { font-size: 14px; color: var(--gris); }
@@ -279,7 +282,7 @@ body.sin-paginas .vista-hoja, body.sin-paginas .asa, body.sin-paginas #b-ver-hoj
 #b-notas { position: relative; }
 .cuenta {
   position: absolute; top: 3px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px;
-  border-radius: 8px; background: var(--acento); color: #FFFFFF;
+  border-radius: 8px; background: var(--acento); color: var(--acento-ink);
   font: 700 10.5px/16px var(--letra-ui); text-align: center;
 }
 
@@ -356,8 +359,8 @@ input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 
 
 .botones { display: flex; align-items: center; justify-content: space-between; max-width: 420px; margin: 2px auto 0; }
 .play {
-  width: 70px; height: 70px; border-radius: 50%; display: grid; place-items: center; color: #FFFFFF;
-  background: var(--acento); box-shadow: 0 5px 16px rgba(42, 99, 212, .35); transition: transform .1s;
+  width: 70px; height: 70px; border-radius: 50%; display: grid; place-items: center; color: var(--acento-ink);
+  background: var(--acento); box-shadow: 0 5px 16px var(--acento-sombra); transition: transform .1s;
 }
 .play:active { transform: scale(.95); background: var(--acento-h); }
 .play svg { width: 30px; height: 30px; fill: currentColor; stroke: none; }
@@ -394,7 +397,7 @@ body.sonando .play .i-pausa { display: block; }
 }
 
 /* ------------------------------- Hojas ------------------------------- */
-.velo { position: fixed; inset: 0; z-index: 20; background: rgba(10, 14, 22, .4); opacity: 0; transition: opacity .2s; }
+.velo { position: fixed; inset: 0; z-index: 20; background: var(--velo); opacity: 0; transition: opacity .2s; }
 .velo.visible { opacity: 1; }
 .hojita {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-width: 640px; margin: 0 auto;
@@ -418,7 +421,7 @@ body.sonando .play .i-pausa { display: block; }
 .fichas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .ficha { height: 48px; border-radius: 12px; border: 1px solid var(--borde); font-weight: 600;
   font-variant-numeric: tabular-nums; }
-.ficha.elegida { background: var(--acento); color: #FFFFFF; border-color: var(--acento); }
+.ficha.elegida { background: var(--acento); color: var(--acento-ink); border-color: var(--acento); }
 .interruptor {
   -webkit-appearance: none; appearance: none; position: relative; flex: 0 0 auto; width: 51px; height: 31px; margin: 0;
   border-radius: 16px; background: var(--pista); transition: background .2s; cursor: pointer;

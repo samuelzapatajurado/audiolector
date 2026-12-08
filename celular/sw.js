@@ -8,7 +8,7 @@
 //
 // Al cambiar cualquier archivo de la app, subir VERSION: asi el telefono se
 // baja la nueva la proxima vez que la abra con internet.
-const VERSION = 'audiolector-celular-0.1-8';
+const VERSION = 'audiolector-celular-0.1-9';
 const APP = ['./', 'index.html', 'estilo.css', 'zip.js', 'app.js', 'manifest.webmanifest',
              'iconos/icono-180.png', 'iconos/icono-192.png', 'iconos/icono-512.png', 'iconos/icono-maskable-512.png'];
 

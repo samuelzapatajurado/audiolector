@@ -733,14 +733,20 @@ def icono(nombre, px=18, color=None, relleno=None):
     return img
 
 
+# El color del icono es el acento terracota de la interfaz (--acento del modo
+# claro en ui_web/assets/styles.css). Si cambia el acento, cambiarlo aqui tambien
+# y volver a generar el .ico con "ventana.py --icono".
+COLOR_ICONO = "#B4532A"
+
+
 def dibujo_de_la_app(px, redondo=True):
-    """El icono de la app: un cuadro azul con ondas de sonido. Sin redondo,
+    """El icono de la app: un cuadro terracota con ondas de sonido. Sin redondo,
     el cuadro llena la imagen (el iPhone le pone las esquinas)."""
     ss = 4
     n = px * ss
     im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    d.rounded_rectangle((0, 0, n - 1, n - 1), radius=n * 0.24 if redondo else 0, fill="#2A63D4")
+    d.rounded_rectangle((0, 0, n - 1, n - 1), radius=n * 0.24 if redondo else 0, fill=COLOR_ICONO)
     k = n / 16
     w = max(1, round(1.6 * k))
     # Cada onda es una barra de puntas redondas, de una sola pieza (una raya con
