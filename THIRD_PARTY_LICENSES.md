@@ -30,6 +30,7 @@ Copyright (C) 2026 Samuel Zapata Jurado — Corporación Universitaria Minuto de
 | **OpenCV (`opencv-python-headless`)** | Preprocesamiento de imágenes para layout/OCR | Apache-2.0 | `opencv/opencv` |
 | **python-docx** (opcional) | Lectura directa de archivos Word `.docx` | MIT | `python-openxml/python-docx` |
 | **num2words** | Conversión de números a palabras (respaldo) | LGPL-2.1 | `savoirfairelinux/num2words` |
+| **Newsreader** (tipografía variable `.woff2` local) | Tipografía serif editorial para títulos de la interfaz de escritorio | SIL Open Font License 1.1 (OFL-1.1) | Production Type (`google/fonts/ofl/newsreader`) |
 | **MinerU** (integración opcional externa, no incluida en el instalador) | Motor alternativo de conversión documental con GPU | Apache-2.0 con términos adicionales (umbrales comerciales 100 M MAU / USD 20 M) | `opendatalab/MinerU` |
 
 ---

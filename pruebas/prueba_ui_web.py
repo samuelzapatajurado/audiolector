@@ -147,6 +147,11 @@ class TestAudiolectorUIWeb(unittest.TestCase):
             self.assertNotIn("unpkg.com", contenido)
             self.assertNotIn("<script src=\"http", contenido)
             self.assertNotIn("<link rel=\"stylesheet\" href=\"http", contenido)
+        # Tipografía Newsreader empacada localmente (SIL OFL 1.1)
+        fuentes = assets / "fonts"
+        self.assertTrue((fuentes / "newsreader-latin.woff2").is_file())
+        self.assertTrue((fuentes / "newsreader-latin-ext.woff2").is_file())
+        self.assertTrue((fuentes / "OFL.txt").is_file())
 
     def test_nucleo_fechas_busqueda_etiquetas_y_nube(self):
         hoy = datetime.date(2026, 12, 7)
@@ -338,6 +343,8 @@ class TestAudiolectorUIWeb(unittest.TestCase):
         self.assertEqual(payload["total"], 3)
         l0 = next(x for x in payload["lecturas"] if x["id"] == "L0")
         self.assertEqual(l0["va"], "vas en 12:34")
+        self.assertEqual(l0["idioma"], "ES")
+        self.assertEqual(l0["progreso"], 63)
         self.assertEqual(l0["notas"], 2)
         self.assertIn("vas en 12:34", l0["meta"])
         self.assertIn("2 notas", l0["meta"])

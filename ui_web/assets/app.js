@@ -1,4 +1,4 @@
-/* Audiolector WebView2 Frontend Controller
+/* Audiolector WebView2 Frontend Controller — Editorial & Biblioteca
    Zero external dependencies · 100 % offline · 60 FPS native WebView2 UI */
 
 (function () {
@@ -7,7 +7,11 @@
   // ============================================================ Iconos SVG inline
   const ICONS = {
     onda: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="4.5" y1="7.2" x2="4.5" y2="10.8"/><line x1="7.5" y1="4.2" x2="7.5" y2="13.8"/><line x1="10.5" y1="5.6" x2="10.5" y2="12.4"/><line x1="13.5" y1="7.6" x2="13.5" y2="10.4"/></svg>',
-    doc: '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4h14l8 8v24H10V4z"/><path d="M24 4v8h8"/><line x1="16" y1="22" x2="16" y2="26" stroke="var(--acento-t)" stroke-width="2.1"/><line x1="19.5" y1="19" x2="19.5" y2="29" stroke="var(--acento-t)" stroke-width="2.1"/><line x1="23" y1="21" x2="23" y2="27" stroke="var(--acento-t)" stroke-width="2.1"/><line x1="26.5" y1="22.5" x2="26.5" y2="25.5" stroke="var(--acento-t)" stroke-width="2.1"/></svg>',
+    navLeer: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2.5h7l3.5 3.5V15.5H4V2.5z"/><path d="M11 2.5V6h3.5"/><line x1="7" y1="10" x2="7" y2="12"/><line x1="9" y1="8.6" x2="9" y2="13.4"/><line x1="11" y1="9.5" x2="11" y2="12.5"/></svg>',
+    navBiblio: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.5h4.5c1.1 0 1.5.6 1.5 1.5v10c0-.9-.6-1.5-1.5-1.5H3V3.5z"/><path d="M15 3.5h-4.5c-1.1 0-1.5.6-1.5 1.5v10c0-.9.6-1.5 1.5-1.5H15V3.5z"/></svg>',
+    navAjustes: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="9" r="2.6"/><path d="M9 2.2v1.6M9 14.2v1.6M2.2 9h1.6M14.2 9h1.6M4.2 4.2l1.1 1.1M12.7 12.7l1.1 1.1M13.8 4.2l-1.1 1.1M5.3 12.7l-1.1 1.1"/></svg>',
+    panel: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="13" height="12" rx="2"/><line x1="7" y1="3" x2="7" y2="15"/></svg>',
+    doc: '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4h14l8 8v24H10V4z"/><path d="M24 4v8h8"/><line x1="16" y1="22" x2="16" y2="26" stroke="var(--acento)" stroke-width="2.1"/><line x1="19.5" y1="19" x2="19.5" y2="29" stroke="var(--acento)" stroke-width="2.1"/><line x1="23" y1="21" x2="23" y2="27" stroke="var(--acento)" stroke-width="2.1"/><line x1="26.5" y1="22.5" x2="26.5" y2="25.5" stroke="var(--acento)" stroke-width="2.1"/></svg>',
     hoja: '<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h13l7 7v19H5V2z" fill="var(--sup)"/><path d="M18 2v7h7"/><line x1="10" y1="17" x2="10" y2="20" stroke-width="1.8"/><line x1="13" y1="14.5" x2="13" y2="22.5" stroke-width="1.8"/><line x1="16" y1="16" x2="16" y2="21" stroke-width="1.8"/><line x1="19" y1="17.2" x2="19" y2="19.8" stroke-width="1.8"/></svg>',
     comillas: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="5.4" cy="10.7" r="2.2" fill="currentColor" stroke="none"/><path d="M3.6 10L5.6 5"/><circle cx="12" cy="10.7" r="2.2" fill="currentColor" stroke="none"/><path d="M10.2 10l2-5"/></svg>',
     nota: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.6L4.6 2.6v6"/><line x1="2" y1="12.5" x2="16" y2="12.5"/><line x1="2" y1="15.5" x2="11" y2="15.5"/></svg>',
@@ -35,9 +39,24 @@
     mas: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="9" y1="3.5" x2="9" y2="14.5"/><line x1="3.5" y1="9" x2="14.5" y2="9"/></svg>',
   };
 
+  // Paleta editorial sobria para estanterías y lomos (contraste WCAG AA >= 5.4:1 con texto blanco)
+  const PALETA_ESTANTES = [
+    "#2D6F5B", // bosque
+    "#35627E", // pizarra azul
+    "#605088", // ciruela sobria
+    "#8A651E", // ocre editorial
+    "#75533E", // nogal
+    "#913A46", // burdeos
+    "#4D6B4A", // oliva
+    "#2A6B78", // azul petróleo
+    "#8E4A2F", // terracota tostada
+    "#6E4860", // malva vino
+  ];
+
   // ============================================================ Estado
   const state = {
     pestana: "leer",
+    sidebarPlegada: false,
     cfg: {},
     temaEfectivo: "claro",
     voces: { es: [], en: [] },
@@ -98,6 +117,17 @@
       .replace(/[+_\-.]+/g, " ");
   }
 
+  function colorEstante(etiqueta) {
+    const clave = plano(etiqueta).trim();
+    if (!clave) return PALETA_ESTANTES[0];
+    let h = 2166136261;
+    for (let i = 0; i < clave.length; i++) {
+      h ^= clave.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return PALETA_ESTANTES[(h >>> 0) % PALETA_ESTANTES.length];
+  }
+
   function limpiarEtiqueta(texto) {
     return String(texto ?? "")
       .trim()
@@ -112,6 +142,24 @@
 
   function tieneEtiqueta(d, etq) {
     return (d.etiquetas || []).some((e) => mismaEtiqueta(e, etq));
+  }
+
+  function idiomaDeLectura(d) {
+    if (d.idioma === "ES" || d.idioma === "EN") return d.idioma;
+    const v = String(d.voz || "");
+    if (v.startsWith("ef_") || v.startsWith("em_") || v.startsWith("es_")) return "ES";
+    if (v.startsWith("af_") || v.startsWith("am_") || v.startsWith("bf_") || v.startsWith("bm_") || v.startsWith("en_")) return "EN";
+    return "";
+  }
+
+  function progresoDeLectura(d) {
+    if (typeof d.progreso === "number") return Math.max(0, Math.min(100, d.progreso));
+    const av = d.avance || {};
+    if (av.terminada) return 100;
+    const t = Number(av.t || 0);
+    const dur = Number(av.duracion || d.duracion || 0);
+    if (t > 5 && dur > 0) return Math.max(1, Math.min(99, Math.round((t / dur) * 100)));
+    return 0;
   }
 
   function coincide(d, consulta) {
@@ -170,7 +218,7 @@
     return ok;
   }
 
-  // ============================================================ Tema
+  // ============================================================ Tema y barra lateral
   function aplicarTema(temaCfg, temaEff) {
     let efectivo = temaEff;
     if (temaCfg === "oscuro") efectivo = "oscuro";
@@ -182,6 +230,73 @@
     }
     state.temaEfectivo = efectivo;
     document.documentElement.dataset.theme = efectivo === "oscuro" ? "dark" : "light";
+  }
+
+  function aplicarEstadoSidebar() {
+    const aside = $("sidebar");
+    const btn = $("btn-sidebar-toggle");
+    if (!aside) return;
+    aside.classList.toggle("is-collapsed", state.sidebarPlegada);
+    if (btn) {
+      const txt = state.sidebarPlegada ? "Desplegar la barra lateral" : "Plegar la barra lateral";
+      btn.title = txt;
+      btn.setAttribute("aria-label", txt);
+      btn.setAttribute("aria-expanded", state.sidebarPlegada ? "false" : "true");
+    }
+  }
+
+  function renderSidebar() {
+    const d = state.lecturasData;
+    const total = d.total || 0;
+    const badge = $("nav-badge-lecturas");
+    if (badge) {
+      if (total > 0) {
+        badge.textContent = String(total);
+        badge.classList.remove("oculto");
+      } else {
+        badge.classList.add("oculto");
+      }
+    }
+
+    const foot = $("sidebar-foot");
+    if (foot) {
+      if (d.cargadas && total > 0) {
+        foot.textContent = `${total} lectura${total === 1 ? "" : "s"} · ${d.peso_total_texto}`;
+      } else {
+        foot.textContent = "100 % local";
+      }
+    }
+
+    const wrap = $("sidebar-shelves");
+    const list = $("sidebar-shelves-list");
+    if (!wrap || !list) return;
+    const todas = d.todas_etiquetas || [];
+    if (!todas.length) {
+      wrap.classList.add("oculto");
+      list.innerHTML = "";
+      return;
+    }
+
+    const lecturas = d.lecturas || [];
+    const cuentas = {};
+    for (const e of todas) {
+      cuentas[plano(e).trim()] = lecturas.filter((l) => tieneEtiqueta(l, e)).length;
+    }
+
+    wrap.classList.remove("oculto");
+    list.innerHTML = todas
+      .map((e) => {
+        const activa = !!(state.etiqueta && mismaEtiqueta(e, state.etiqueta));
+        const n = cuentas[plano(e).trim()] || 0;
+        const tip = activa ? `Quitar filtro: ${e}` : `Estantería ${e} (${n})`;
+        return `
+          <button class="shelf-btn${activa ? " active" : ""}" data-shelf-etq="${esc(e)}" title="${esc(tip)}">
+            <span class="al-dot" style="background:${colorEstante(e)};"></span>
+            <span class="sidebar-lbl shelf-btn-name">${esc(e)}</span>
+            <span class="sidebar-lbl shelf-btn-count al-num">${n}</span>
+          </button>`;
+      })
+      .join("");
   }
 
   // ============================================================ Navegación
@@ -273,9 +388,9 @@
     } else if (state.pestana === "lecturas") {
       renderPieLecturas();
     } else if (state.pestana === "ajustes") {
-      const ver = (state.ajustes && state.ajustes.version) || "0.1";
+      const ver = (state.ajustes && state.ajustes.version) || "1.0.0";
       ponerPie({
-        detalle: `Audiolector ${ver} · todo se procesa en este computador.`,
+        detalle: `Audiolector v${ver} · todo se procesa en este equipo.`,
         botones: [{ texto: "Ver registro", estilo: "fantasma", comando: abrirModalRegistro }],
       });
     }
@@ -339,7 +454,7 @@
     if (n && vis !== n) {
       cuenta = `${vis} de ${n} lecturas`;
     }
-    let detalle = `${cuenta} · se guardan en ${d.ruta_salidas}`;
+    let detalle = `${cuenta} · guardadas en ${d.ruta_salidas}`;
     if (d.paquete_titulo) {
       detalle = `Preparando para el iPhone: ${d.paquete_titulo}...`;
     }
@@ -357,6 +472,14 @@
   }
 
   // ============================================================ Pestaña Leer
+  function htmlCabeceraLeer() {
+    return `
+      <div class="leer-cab">
+        <h1 class="h-titulo">Convertir a audio</h1>
+        <p class="h-sub">Entiende columnas, tablas y escaneos, y te lo lee en voz alta sin salir de tu equipo.</p>
+      </div>`;
+  }
+
   function htmlTarjetaVoz(l) {
     const opciones = (idioma) =>
       (state.voces[idioma] || [])
@@ -370,12 +493,12 @@
       const prep = l.voz_preparando === idioma;
       const son = l.voz_sonando === idioma;
       if (prep) {
-        return `<button class="btn btn-fantasma btn-sm" disabled>${ICONS.espera}<span>Preparando la muestra...</span></button>`;
+        return `<button class="btn btn-secundario btn-sm" disabled>${ICONS.espera}<span>Preparando...</span></button>`;
       }
       if (son) {
-        return `<button class="btn btn-fantasma btn-sm" data-oir="${idioma}">${ICONS.equis}<span>Detener</span></button>`;
+        return `<button class="btn btn-secundario btn-sm" data-oir="${idioma}">${ICONS.equis}<span>Detener</span></button>`;
       }
-      return `<button class="btn btn-fantasma btn-sm" data-oir="${idioma}">${ICONS.play}<span>Oír</span></button>`;
+      return `<button class="btn btn-secundario btn-sm" data-oir="${idioma}">${ICONS.play}<span>Oír</span></button>`;
     };
 
     const seg = (clave, items) =>
@@ -388,7 +511,7 @@
 
     return `
       <div class="tarjeta">
-        <div class="tarjeta-cab"><h2 class="tarjeta-titulo">Voz</h2></div>
+        <div class="tarjeta-cab"><h2 class="tarjeta-titulo">Configuración de voz</h2></div>
         <div class="voz-rejilla">
           <div class="voz-rotulo">En español</div>
           <div class="voz-control">
@@ -405,7 +528,7 @@
           <div class="voz-rotulo">Cuánto leer</div>
           <div class="voz-control">${seg("cuanto", state.cuanto)}</div>
         </div>
-        <div class="voz-nota">El idioma se detecta solo y se usa la voz que le corresponde.</div>
+        <div class="voz-nota">El idioma del documento se detecta solo y se usa la voz correspondiente.</div>
       </div>`;
   }
 
@@ -423,7 +546,7 @@
   function renderLadoInfo() {
     return `
       <h3 class="lado-titulo">Lo que no se lee</h3>
-      <p class="lado-sub">Se lo salta solo. En el visor queda tachado, para que veas qué fue.</p>
+      <p class="lado-sub">Se omite del audio y queda tachado en el visor para auditarlo.</p>
       ${state.queSeSalta
         .map(
           (q) => `
@@ -442,12 +565,12 @@
     const numeros = [
       ["Citas", saltos.citas || 0],
       ["Notas al pie", saltos.notas || 0],
-      ["Encabezados y números de página", saltos.encabezados || 0],
+      ["Encabezados y folios", saltos.encabezados || 0],
       ["Tablas y figuras", saltos.tablas || 0],
     ];
     const sies = [
-      ["Autores, filiaciones y palabras clave", saltos.portada || 0],
-      ["Referencias y agradecimientos", (saltos.referencias || 0) + (saltos.agradecimientos || 0)],
+      ["Autores y filiaciones", saltos.portada || 0],
+      ["Referencias finales", (saltos.referencias || 0) + (saltos.agradecimientos || 0)],
     ];
     const filasNum = numeros
       .map(
@@ -460,13 +583,13 @@
         ([t, n]) =>
           `<div class="lado-cuenta"><span>${esc(t)}</span>${
             n
-              ? `<span class="lado-cuenta-ok" title="Saltado">${ICONS.visto}</span>`
+              ? `<span class="lado-cuenta-ok" title="Omitido del audio">${ICONS.visto}</span>`
               : `<span class="lado-cuenta-no">no había</span>`
           }</div>`
       )
       .join("");
     const linkInforme = informe
-      ? `<button class="btn btn-enlace" id="btn-ver-informe" style="margin-top:4px;">Ver el informe completo</button>`
+      ? `<button class="btn btn-enlace" id="btn-ver-informe" style="margin-top:8px;">Ver el informe completo</button>`
       : "";
     return `<h3 class="lado-titulo">${esc(titulo)}</h3><p class="lado-sub">${esc(sub)}</p>${filasNum}${filasSi}${linkInforme}`;
   }
@@ -480,7 +603,7 @@
         <div class="tarjeta" style="padding:14px 18px;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
             <div>
-              <div style="font-size:13.5px;font-weight:600;color:var(--tinta);">Descargando modelos locales de IA (${pct}%)</div>
+              <div class="al-num" style="font-size:13.5px;font-weight:600;color:var(--tinta);">Descargando modelos locales de IA (${pct} %)</div>
               <div class="aj-texto-gris" style="margin-top:2px;">${esc(m.descarga_archivo || "Preparando...")} · Solo se descargan una vez.</div>
             </div>
             <button class="btn btn-secundario btn-sm" id="btn-cancelar-modelos">Cancelar</button>
@@ -495,8 +618,8 @@
       <div class="tarjeta" style="padding:14px 18px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div>
-            <div style="font-size:13.5px;font-weight:600;color:var(--tinta);">Faltan los modelos locales de IA (~${esc(m.mb_faltan)} MB)</div>
-            <div class="aj-texto-gris" style="margin-top:2px;">Se descargan una sola vez desde fuentes abiertas (Kokoro + PP-DocLayoutV3 + OCR) y después todo funciona 100 % sin internet.</div>
+            <div class="al-num" style="font-size:13.5px;font-weight:600;color:var(--tinta);">Faltan los modelos locales de IA (~${esc(m.mb_faltan)} MB)</div>
+            <div class="aj-texto-gris" style="margin-top:2px;">Se descargan una sola vez desde fuentes abiertas y después todo funciona 100 % sin internet.</div>
             ${err}
           </div>
           <button class="btn btn-primario btn-sm" id="btn-descargar-modelos-leer">Descargar ahora</button>
@@ -523,16 +646,16 @@
 
     if (l.estado === "vacio") {
       mesa.innerHTML = `
+        ${htmlCabeceraLeer()}
         ${htmlBannerModelos()}
-        <div class="tarjeta">
-          <div class="tarjeta-cab"><h2 class="tarjeta-titulo">Documento</h2></div>
+        <div class="tarjeta tarjeta-dropzone">
           <div class="zona-soltar" id="zona-soltar">
             <div class="zona-ic">${ICONS.doc}</div>
-            <div class="zona-titulo">Elige el documento que quieres oír</div>
-            <div class="zona-sub">Un PDF, un Word o una imagen. Puedes arrastrarlo hasta aquí.</div>
+            <div class="zona-titulo">Arrastra tu PDF, Word o imagen aquí</div>
+            <div class="zona-sub">Detecta columnas, tablas, citas y notas al pie automáticamente, también en páginas escaneadas.</div>
             <div class="zona-acciones">
               <button class="btn btn-primario btn-lg" id="btn-elegir-doc">Elegir documento...</button>
-              <button class="btn btn-enlace btn-lg" id="btn-elegir-carpeta">Usar una carpeta ya convertida</button>
+              <button class="btn btn-secundario btn-lg" id="btn-elegir-carpeta">Carpeta ya convertida</button>
             </div>
           </div>
         </div>
@@ -548,9 +671,10 @@
       const nota = l.entrada.convertido
         ? `<div class="nota-caja"><span class="nota-ic">${ICONS.ok}</span><span>Ya está analizado: empieza a generar la voz de una vez.</span></div>`
         : usaMineru
-          ? `<div class="nota-caja"><span class="nota-ic ic-gris">${ICONS.reloj}</span><span>Primero lo convierto con MinerU: de 1 a 3 minutos, con la tarjeta gráfica. La próxima vez ya no hará falta.</span></div>`
-          : `<div class="nota-caja"><span class="nota-ic ic-gris">${ICONS.reloj}</span><span>Primero lo analizo con el motor integrado (ONNX): unos segundos en el procesador, sin tarjeta gráfica. La próxima vez ya no hará falta.</span></div>`;
+          ? `<div class="nota-caja"><span class="nota-ic ic-gris">${ICONS.reloj}</span><span>Primero lo convierto con MinerU: de 1 a 3 minutos con la tarjeta gráfica. La próxima vez ya no hará falta.</span></div>`
+          : `<div class="nota-caja"><span class="nota-ic ic-gris">${ICONS.reloj}</span><span>Primero lo analizo en tu equipo: unos segundos en el procesador. La próxima vez ya no hará falta.</span></div>`;
       mesa.innerHTML = `
+        ${htmlCabeceraLeer()}
         ${htmlBannerModelos()}
         <div class="tarjeta">
           <div class="tarjeta-cab">
@@ -600,7 +724,7 @@
         if (lado.dataset.saltosClave !== saltosClave) {
           lado.dataset.saltosClave = saltosClave;
           lado.innerHTML = l.plan_saltos
-            ? renderLadoCuentas("Lo que se va a saltar", "En este documento.", l.plan_saltos, null)
+            ? renderLadoCuentas("Filtrado en este documento", "Se omite del audio y queda tachado en el visor.", l.plan_saltos, null)
             : renderLadoInfo();
         }
         return;
@@ -636,12 +760,13 @@
         .join("");
 
       mesa.innerHTML = `
+        ${htmlCabeceraLeer()}
         <div id="leer-trabajando-root" data-entrada="${esc(nombreEntrada)}" style="display:flex;flex-direction:column;gap:16px;">
           <div class="tarjeta">
             <div class="tarjeta-cab" style="padding-bottom:2px;">
               <h2 class="tarjeta-titulo">Preparando tu lectura</h2>
             </div>
-            <div style="padding:0 20px 12px;font-size:14px;color:var(--gris);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+            <div style="padding:0 20px 12px;font-size:13.5px;color:var(--gris);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
               ${esc(nombreEntrada)}
             </div>
             <div class="pasos-lista">${pasosHtml}</div>
@@ -656,14 +781,15 @@
 
       lado.dataset.saltosClave = l.plan_saltos ? JSON.stringify(l.plan_saltos) : "";
       lado.innerHTML = l.plan_saltos
-        ? renderLadoCuentas("Lo que se va a saltar", "En este documento.", l.plan_saltos, null)
+        ? renderLadoCuentas("Filtrado en este documento", "Se omite del audio y queda tachado en el visor.", l.plan_saltos, null)
         : renderLadoInfo();
     } else if (l.estado === "listo" && l.datos) {
       const d = l.datos;
       mesa.innerHTML = `
+        ${htmlCabeceraLeer()}
         <div class="tarjeta">
           <div class="listo-cab">
-            <span style="display:inline-flex;width:22px;height:22px;">${ICONS.ok}</span>
+            <span style="display:inline-flex;width:21px;height:21px;">${ICONS.ok}</span>
             <h2 class="tarjeta-titulo">Listo para oír</h2>
           </div>
           <h3 class="listo-titulo">${esc(d.titulo)}</h3>
@@ -672,7 +798,7 @@
             <div class="archivo-fila">
               <span class="archivo-ic">${ICONS.visor}</span>
               <div class="archivo-info">
-                <div class="archivo-titulo">Visor</div>
+                <div class="archivo-titulo">Visor sincronizado</div>
                 <div class="archivo-det">La página del PDF y el texto, con la frase que suena resaltada</div>
               </div>
               <button class="btn btn-enlace" id="btn-listo-visor">Abrir</button>
@@ -714,6 +840,7 @@
     } else if (l.estado === "problema") {
       const p = l.problema || { titulo: "Algo falló", resto: "" };
       mesa.innerHTML = `
+        ${htmlCabeceraLeer()}
         <div class="tarjeta">
           <div class="tarjeta-cab">
             <h2 class="tarjeta-titulo">Documento</h2>
@@ -832,6 +959,7 @@
     ) {
       state.etiqueta = null;
     }
+    renderSidebar();
     if (state.pestana === "lecturas") {
       renderLecturas(preservarScroll);
       renderPie();
@@ -851,25 +979,67 @@
       .join("");
   }
 
-  function renderBarraEtiquetas() {
-    const wrap = $("lec-etiquetas");
-    const todas = state.lecturasData.todas_etiquetas || [];
-    if (!todas.length) {
+  function renderBarraEstanteActivo() {
+    const wrap = $("lec-estante-bar");
+    if (!wrap) return;
+    if (!state.etiqueta) {
       wrap.classList.add("oculto");
       wrap.innerHTML = "";
       return;
     }
     wrap.classList.remove("oculto");
     wrap.innerHTML = `
-      <span class="etiquetas-rotulo">Etiquetas</span>
-      <div class="etiquetas-chips">
-        ${todas
-          .map((e) => {
-            const act = !!(state.etiqueta && mismaEtiqueta(e, state.etiqueta));
-            return `<button class="chip${act ? " activa" : ""}" data-chip-etq="${esc(e)}">${esc(e)}</button>`;
-          })
-          .join("")}
+      <span>Estantería:</span>
+      <span class="estante-activo-pill">
+        <span class="al-dot" style="background:${colorEstante(state.etiqueta)};"></span>
+        <span>${esc(state.etiqueta)}</span>
+      </span>
+      <button class="estante-quitar-btn" data-quitar-estante="1">Ver todas</button>`;
+  }
+
+  function htmlLomoLectura(d) {
+    const idioma = idiomaDeLectura(d);
+    const idiomaTxt = idioma === "EN" ? "documento en inglés" : idioma === "ES" ? "documento en español" : "";
+    const etiquetas = d.etiquetas || [];
+    const primera = etiquetas.length ? etiquetas[0] : null;
+    const contenido = idioma
+      ? `<span class="fila-lomo-idioma">${esc(idioma)}</span>`
+      : ICONS.onda;
+
+    if (primera) {
+      const tip = `Estantería ${primera}${idiomaTxt ? " · " + idiomaTxt : ""}`;
+      return `
+        <div class="fila-lomo" style="background:${colorEstante(primera)};" title="${esc(tip)}" aria-hidden="true">
+          <span class="fila-lomo-raya"></span>
+          ${contenido}
+        </div>`;
+    }
+    const tip = `Sin estantería${idiomaTxt ? " · " + idiomaTxt : ""}`;
+    return `
+      <div class="fila-lomo neutro" title="${esc(tip)}" aria-hidden="true">
+        <span class="fila-lomo-raya"></span>
+        ${contenido}
       </div>`;
+  }
+
+  function htmlMetaLectura(d) {
+    const partes = [];
+    if (d.duracion_corta) {
+      partes.push(`<span class="fila-meta-dur">${esc(d.duracion_corta)}</span>`);
+    }
+    if (d.voz_nombre) {
+      partes.push(`<span>${esc(d.voz_nombre)}</span>`);
+    }
+    if (d.va) {
+      partes.push(`<span>${esc(d.va)}</span>`);
+    }
+    if (d.notas_texto) {
+      partes.push(`<span>${esc(d.notas_texto)}</span>`);
+    }
+    if (d.cuando) {
+      partes.push(`<span>${esc(d.cuando)}</span>`);
+    }
+    return partes.join('<span class="fila-meta-sep"> · </span>');
   }
 
   function renderLecturas(preservarScroll = true) {
@@ -889,12 +1059,24 @@
     const prevTop = preservarScroll ? scrollEl.scrollTop : 0;
 
     const data = state.lecturasData;
-    const hayLecturas = (data.lecturas || []).length > 0;
+    const total = data.total || (data.lecturas || []).length;
+    const hayLecturas = total > 0;
+
+    const subEl = $("lec-sub");
+    if (subEl) {
+      subEl.textContent = hayLecturas
+        ? `${total} lectura${total === 1 ? "" : "s"} guardada${total === 1 ? "" : "s"} en este equipo.`
+        : "Todo lo que conviertas en audio queda guardado aquí, sin salir de tu equipo.";
+    }
+
     $("lec-barra").classList.toggle("oculto", !hayLecturas);
+    $("lec-filtro").classList.toggle("oculto", !hayLecturas);
     $("lec-buscar-limpiar").classList.toggle("oculto", !state.busqueda);
+    const kbd = $("lec-kbd-hint");
+    if (kbd) kbd.classList.toggle("oculto", !!state.busqueda);
 
     renderFiltrosLecturas();
-    renderBarraEtiquetas();
+    renderBarraEstanteActivo();
 
     const listaEl = $("lec-lista");
 
@@ -912,7 +1094,7 @@
         <div class="estado-vacio">
           <div class="estado-vacio-ic">${ICONS.onda}</div>
           <div class="estado-vacio-titulo">Todavía no has convertido nada en audio</div>
-          <div class="estado-vacio-sub">Lo que conviertas en la pestaña Leer queda aquí, para volver a oírlo.</div>
+          <div class="estado-vacio-sub">Lo que conviertas en Leer nuevo queda aquí, para volver a oírlo cuando quieras.</div>
           <button class="btn btn-primario btn-lg" id="btn-ir-leer">Leer un documento</button>
         </div>`;
       const b = $("btn-ir-leer");
@@ -924,7 +1106,7 @@
     if (!visibles.length) {
       const partes = [];
       if (state.busqueda) partes.push(`con «${state.busqueda}»`);
-      if (state.etiqueta) partes.push(`con la etiqueta «${state.etiqueta}»`);
+      if (state.etiqueta) partes.push(`en la estantería «${state.etiqueta}»`);
       if (state.filtro !== "todas") {
         const item = state.filtros.find((f) => f.clave === state.filtro);
         if (item) partes.push("entre las " + item.texto.toLowerCase());
@@ -954,29 +1136,39 @@
     for (const [rotulo, items] of grupos.entries()) {
       const filas = items
         .map((d) => {
-          const chipsHtml = (d.etiquetas || []).length
-            ? `<div class="fila-chips">${d.etiquetas
-                .map((e) => {
-                  const act = !!(state.etiqueta && mismaEtiqueta(e, state.etiqueta));
-                  return `<button class="chip chip-fila${act ? " activa" : ""}" data-chip-etq="${esc(e)}">${esc(e)}</button>`;
-                })
-                .join("")}</div>`
-            : "";
+          const prog = progresoDeLectura(d);
+          const etiquetas = d.etiquetas || [];
+          const textoEscuchar = prog > 0 && prog < 100 ? "Continuar" : "Escuchar";
+
+          const progHtml =
+            prog > 0
+              ? `<div class="fila-prog" title="${prog === 100 ? "Lectura terminada" : `${prog} % escuchado`}" aria-hidden="true"><div class="fila-prog-lleno${prog === 100 ? " completa" : ""}" style="width:${prog}%;"></div></div>`
+              : "";
+
+          const tagsHtml = etiquetas
+            .map((e) => {
+              const act = !!(state.etiqueta && mismaEtiqueta(e, state.etiqueta));
+              return `<button class="tag-estante${act ? " activa" : ""}" data-chip-etq="${esc(e)}" title="Ver la estantería ${esc(e)}"><span class="al-dot" style="background:${colorEstante(e)};"></span><span>${esc(e)}</span></button>`;
+            })
+            .join("");
+
+          const pieFilaHtml =
+            progHtml || tagsHtml ? `<div class="fila-pie">${progHtml}${tagsHtml}</div>` : "";
 
           return `
             <div class="fila-lectura" data-carpeta="${esc(d.carpeta)}">
-              <div class="fila-ficha" aria-hidden="true">${ICONS.onda}</div>
+              ${htmlLomoLectura(d)}
               <div class="fila-info">
                 <div class="fila-arriba">
                   <span class="fila-titulo" data-accion="titulo" title="${esc(d.titulo)}">${esc(d.titulo)}</span>
                   ${d.prueba ? '<span class="badge-prueba">Prueba</span>' : ""}
                   <button class="btn-lapiz" data-accion="renombrar" title="Cambiar el nombre" aria-label="Cambiar el nombre">${ICONS.lapiz}</button>
                 </div>
-                <div class="fila-meta" title="${esc(d.meta)}">${esc(d.meta)}</div>
-                ${chipsHtml}
+                <div class="fila-meta" title="${esc(d.meta)}">${htmlMetaLectura(d)}</div>
+                ${pieFilaHtml}
               </div>
               <div class="fila-acciones">
-                <button class="btn btn-secundario btn-escuchar" data-accion="escuchar">${ICONS.play}<span>Escuchar</span></button>
+                <button class="btn btn-suave btn-escuchar" data-accion="escuchar">${ICONS.play}<span>${textoEscuchar}</span></button>
                 <button class="btn-icono acento" data-accion="celular" title="Llevar al iPhone" aria-label="Llevar al iPhone">${ICONS.celular}</button>
                 <button class="btn-icono acento" data-accion="etiquetas" title="Etiquetas" aria-label="Etiquetas">${ICONS.etiqueta}</button>
                 <button class="btn-icono" data-accion="carpeta" title="Mostrar en la carpeta" aria-label="Mostrar en la carpeta">${ICONS.carpeta}</button>
@@ -997,8 +1189,15 @@
     scrollEl.scrollTop = preservarScroll ? prevTop : 0;
   }
 
-  function alternarEtiquetaFiltro(etq) {
+  function alternarEtiquetaFiltro(etq, irALecturas = false) {
+    if (irALecturas && state.pestana !== "lecturas") {
+      state.etiqueta = etq;
+      renderSidebar();
+      irA("lecturas");
+      return;
+    }
     state.etiqueta = state.etiqueta && mismaEtiqueta(state.etiqueta, etq) ? null : etq;
+    renderSidebar();
     renderLecturas(false);
     renderPie();
   }
@@ -1008,6 +1207,7 @@
     state.etiqueta = null;
     state.busqueda = "";
     $("lec-buscar").value = "";
+    renderSidebar();
     renderLecturas(false);
     renderPie();
   }
@@ -1066,6 +1266,7 @@
         <button class="etq-fila" data-etq-crear="${esc(nueva)}">
           <span class="etq-fila-izq">
             <span class="ic-acento" style="display:inline-flex;width:18px;justify-content:center;">${ICONS.mas}</span>
+            <span class="al-dot" style="background:${colorEstante(nueva)};"></span>
             <span class="etq-crear">Crear «${esc(nueva)}»</span>
           </span>
         </button>`);
@@ -1073,7 +1274,7 @@
 
     if (!todas.length && !nueva) {
       partes.push(
-        '<p class="etq-ayuda">Todavía no tienes etiquetas. Pueden ser el proyecto (Beca, Tesis), el curso, el tema o algo como «Por escuchar».</p>'
+        '<p class="etq-ayuda">Todavía no tienes etiquetas. Cada etiqueta aparece como una estantería con su propio color (por ejemplo: Tesis, Epistemología, ACT o Por escuchar).</p>'
       );
     }
 
@@ -1084,6 +1285,7 @@
         <button class="etq-fila" data-etq-toggle="${esc(e)}">
           <span class="etq-fila-izq">
             <span class="etq-check${marcada ? " marcada" : ""}">${marcada ? ICONS.visto : ""}</span>
+            <span class="al-dot" style="background:${colorEstante(e)};"></span>
             <span class="etq-nombre${marcada ? " marcada" : ""}">${esc(e)}</span>
           </span>
           <span class="etq-cuenta">${n} lectura${n === 1 ? "" : "s"}</span>
@@ -1455,14 +1657,14 @@
       const pct = Math.max(0, Math.min(100, Math.round((m.descarga_progreso || 0) * 100)));
       modelosHtml = `
         <div class="aj-fila">
-          <span class="aj-texto">Descargando ${esc(m.descarga_archivo || "modelos")} (${pct}%)...</span>
+          <span class="aj-texto al-num">Descargando ${esc(m.descarga_archivo || "modelos")} (${pct} %)...</span>
           <button class="btn btn-secundario btn-sm" id="aj-cancelar-modelos">Cancelar</button>
         </div>
         <div class="barra-pista" style="margin-top:8px;"><div class="barra-lleno" style="width:${pct}%"></div></div>`;
     } else if (m.listo) {
       modelosHtml = `
-        <p class="aj-estado-ok">Modelos locales listos (~${esc(m.mb_total)} MB) · funciona 100 % sin internet.</p>
-        <p class="aj-texto-gris" style="margin-top:4px;">Guardados en ${esc(m.carpeta || "")}</p>`;
+        <p class="aj-estado-ok al-num">Modelos locales listos (~${esc(m.mb_total)} MB) · funciona 100 % sin internet.</p>
+        <p class="aj-texto-gris" style="margin-top:4px;">Voz: Kokoro-82M · Diseño: PP-DocLayoutV3 · Guardados en ${esc(m.carpeta || "")}</p>`;
     } else if (m.disponible_voz || m.disponible_pdf) {
       const err = m.descarga_error ? `<p class="aj-estado-err" style="margin-top:6px;">${esc(m.descarga_error)}</p>` : "";
       modelosHtml = `
@@ -1495,7 +1697,12 @@
       : `<p class="aj-texto-gris" style="margin-top:6px;">La app todavía no está publicada en internet. Cuando lo esté, aquí saldrán su dirección y los pasos para instalarla.</p>`;
 
     cont.innerHTML = `
-      <h2 class="aj-titulo">Apariencia</h2>
+      <div class="aj-cab">
+        <h1 class="h-titulo">Ajustes</h1>
+        <p class="h-sub">Apariencia, motores de IA locales y cómo citar Audiolector.</p>
+      </div>
+
+      <h2 class="aj-titulo" style="margin-top:0;">Apariencia</h2>
       <div class="tarjeta">
         <div class="aj-sec">
           <div class="aj-rotulo">Tema</div>
@@ -1512,7 +1719,7 @@
           <p class="aj-texto-gris" style="margin-top:8px;">${
             m.mineru_disponible
               ? "El motor integrado (ONNX) funciona en cualquier computador sin tarjeta gráfica (~98–99,5 % de paridad). MinerU está detectado en este equipo como opción avanzada."
-              : "El motor integrado (PP-DocLayoutV3 + RapidOCR en ONNX) analiza columnas, citas, tablas, notas al pie y escaneos directamente en el procesador."
+              : "PP-DocLayoutV3 + RapidOCR en ONNX analiza columnas, citas, tablas, notas al pie y escaneos directamente en el procesador."
           }</p>
         </div>
         <div class="aj-sec">
@@ -1555,14 +1762,14 @@
       <h2 class="aj-titulo">Autor, cita y licencias</h2>
       <div class="tarjeta">
         <div class="aj-sec">
-          <div style="font-size:16px;font-weight:600;color:var(--tinta);">${esc(a.autor)} <span class="aj-texto-gris" style="font-weight:400;font-size:13px;">· v${esc(a.version)} · ${esc(a.licencia || "GNU AGPL-3.0")}</span></div>
+          <div class="aj-autor-nombre">${esc(a.autor)} <span class="aj-texto-gris al-num" style="font-family:var(--fuente-ui);font-weight:400;font-size:12.5px;">· v${esc(a.version)} · ${esc(a.licencia || "GNU AGPL-3.0")}</span></div>
           <p class="aj-texto-gris" style="white-space:pre-line;margin-top:4px;">${esc(a.autor_filiacion)}</p>
         </div>
         <div class="aj-sec">
           <p class="aj-texto-gris">Si usas esta aplicación en un trabajo académico, puedes citarla así:</p>
           <p class="aj-cita selectable">${esc(a.cita_apa)}</p>
           <div class="aj-fila">
-            <button class="btn btn-secundario" id="aj-copiar-cita">${ICONS.copiar}<span>Copiar cita</span></button>
+            <button class="btn btn-secundario" id="aj-copiar-cita">${ICONS.copiar}<span>Copiar cita APA</span></button>
             <button class="btn btn-secundario" id="aj-ver-licencias">Ver licencias de terceros</button>
           </div>
         </div>
@@ -1625,7 +1832,7 @@
         const sp = btnCita.querySelector("span");
         if (sp) {
           sp.textContent = "Cita copiada";
-          setTimeout(() => { if (sp.isConnected) sp.textContent = "Copiar cita"; }, 2000);
+          setTimeout(() => { if (sp.isConnected) sp.textContent = "Copiar cita APA"; }, 2000);
         }
       });
     }
@@ -1690,6 +1897,12 @@
 
   // ============================================================ Listeners globales
   function wireStaticEvents() {
+    $("sidebar-brand-mark").innerHTML = ICONS.onda;
+    $("btn-sidebar-toggle").innerHTML = ICONS.panel;
+    $("nav-ic-leer").innerHTML = ICONS.navLeer;
+    $("nav-ic-lecturas").innerHTML = ICONS.navBiblio;
+    $("nav-ic-ajustes").innerHTML = ICONS.navAjustes;
+
     $("lec-lupa-ic").innerHTML = ICONS.lupa;
     $("lec-buscar-limpiar").innerHTML = ICONS.equis;
     $("etq-ic").innerHTML = ICONS.etiqueta;
@@ -1699,9 +1912,29 @@
     $("reg-cerrar-x").innerHTML = ICONS.equis;
     $("drop-overlay-ic").innerHTML = ICONS.doc;
 
-    // Pestañas
+    // Restaurar estado plegado de la barra lateral
+    try {
+      state.sidebarPlegada = localStorage.getItem("audiolector_sidebar_plegada") === "1";
+    } catch (_) {}
+    aplicarEstadoSidebar();
+
+    $("btn-sidebar-toggle").addEventListener("click", () => {
+      state.sidebarPlegada = !state.sidebarPlegada;
+      aplicarEstadoSidebar();
+      try {
+        localStorage.setItem("audiolector_sidebar_plegada", state.sidebarPlegada ? "1" : "0");
+      } catch (_) {}
+    });
+
+    // Pestañas en la barra lateral
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => irA(btn.dataset.tab));
+    });
+
+    // Estanterías en la barra lateral (clic desde cualquier pestaña lleva a Mis lecturas filtrada)
+    $("sidebar-shelves-list").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-shelf-etq]");
+      if (btn) alternarEtiquetaFiltro(btn.dataset.shelfEtq, true);
     });
 
     // Buscador de Mis lecturas (filtrado instantáneo en memoria)
@@ -1737,17 +1970,22 @@
       renderPie();
     });
 
-    // Barra de etiquetas arriba
-    $("lec-etiquetas").addEventListener("click", (e) => {
-      const chip = e.target.closest("button[data-chip-etq]");
-      if (chip) alternarEtiquetaFiltro(chip.dataset.chipEtq);
+    // Barra de estantería activa ("Ver todas")
+    $("lec-estante-bar").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-quitar-estante]");
+      if (btn) {
+        state.etiqueta = null;
+        renderSidebar();
+        renderLecturas(false);
+        renderPie();
+      }
     });
 
     // Delegación única para TODAS las acciones de filas en Mis lecturas
     $("lec-lista").addEventListener("click", (e) => {
       const chip = e.target.closest("button[data-chip-etq]");
       if (chip) {
-        alternarEtiquetaFiltro(chip.dataset.chipEtq);
+        alternarEtiquetaFiltro(chip.dataset.chipEtq, false);
         return;
       }
       const btn = e.target.closest("button[data-accion]");
@@ -1941,6 +2179,7 @@
       state.registro = init.registro || [];
 
       aplicarTema(state.cfg.tema, init.tema_efectivo);
+      renderSidebar();
       renderLeer();
       renderPie();
     } catch (err) {

@@ -193,6 +193,11 @@ a = Analysis(
     noarchive=False,
 )
 
+# Excluir DLL de video de OpenCV (Audiolector nunca decodifica video; ahorra ~30 MB)
+a.binaries = [
+    b for b in a.binaries if "opencv_videoio_ffmpeg" not in os.path.basename(b[0]).lower()
+]
+
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 
 exe = EXE(

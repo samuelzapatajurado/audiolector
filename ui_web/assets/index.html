@@ -7,81 +7,154 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Barra superior de pestañas -->
-    <header class="topbar" role="tablist" aria-label="Secciones de Audiolector">
-      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="leer" id="tab-leer">Leer</button>
-      <button class="tab-btn" role="tab" aria-selected="false" data-tab="lecturas" id="tab-lecturas">Mis lecturas</button>
-      <button class="tab-btn" role="tab" aria-selected="false" data-tab="ajustes" id="tab-ajustes">Ajustes</button>
-    </header>
-
-    <!-- Cuerpo principal -->
-    <main class="stage">
-      <!-- ==================== PESTAÑA LEER ==================== -->
-      <section class="vista activa" id="vista-leer" role="tabpanel" aria-labelledby="tab-leer">
-        <div class="leer-layout">
-          <div class="leer-mesa" id="leer-mesa"></div>
-          <aside class="leer-lado" id="leer-lado"></aside>
-        </div>
-      </section>
-
-      <!-- ==================== PESTAÑA MIS LECTURAS ==================== -->
-      <section class="vista" id="vista-lecturas" role="tabpanel" aria-labelledby="tab-lecturas">
-        <div class="lecturas-shell">
-          <div class="lecturas-top">
-            <div class="lecturas-cab">
-              <h1 class="h-titulo">Mis lecturas</h1>
-              <p class="h-sub">Todo lo que has convertido en audio, lo más nuevo arriba.</p>
-            </div>
-            <div class="lecturas-barra oculto" id="lec-barra">
-              <div class="buscador-wrap">
-                <span class="buscador-ic" id="lec-lupa-ic" aria-hidden="true"></span>
-                <input
-                  type="text"
-                  id="lec-buscar"
-                  class="buscador-input"
-                  placeholder="Buscar por título, documento, voz o etiqueta  (Ctrl+F)"
-                  autocomplete="off"
-                  spellcheck="false"
-                />
-                <button class="buscador-limpiar oculto" id="lec-buscar-limpiar" title="Borrar búsqueda" aria-label="Borrar búsqueda"></button>
+  <div class="app-shell" id="app-shell">
+    <div class="app-workspace" id="app-workspace">
+      <!-- Barra lateral de biblioteca: ancho fijo, plegable a iconos y adaptable -->
+      <aside class="sidebar" id="sidebar" aria-label="Navegación y estanterías">
+        <div class="sidebar-top">
+          <div class="sidebar-brand-row">
+            <div class="sidebar-brand">
+              <span class="sidebar-brand-mark" id="sidebar-brand-mark" aria-hidden="true"></span>
+              <div class="sidebar-lbl sidebar-brand-text">
+                <div class="sidebar-brand-title">Audiolector</div>
+                <div class="sidebar-brand-sub">Biblioteca local</div>
               </div>
-              <div class="segmentado" id="lec-filtro" role="group" aria-label="Filtrar lecturas"></div>
             </div>
-            <div class="lecturas-etiquetas oculto" id="lec-etiquetas"></div>
+            <button
+              class="sidebar-toggle"
+              id="btn-sidebar-toggle"
+              title="Plegar la barra lateral"
+              aria-label="Plegar la barra lateral"
+              aria-expanded="true"
+            ></button>
           </div>
 
-          <div class="lecturas-scroll" id="lec-scroll">
-            <div class="lecturas-lista" id="lec-lista"></div>
-          </div>
-        </div>
-      </section>
+          <nav class="sidebar-nav" role="tablist" aria-label="Secciones de Audiolector">
+            <button
+              class="nav-item tab-btn active"
+              role="tab"
+              aria-selected="true"
+              data-tab="leer"
+              id="tab-leer"
+              title="Leer nuevo"
+            >
+              <span class="nav-item-main">
+                <span class="nav-ic" id="nav-ic-leer" aria-hidden="true"></span>
+                <span class="sidebar-lbl">Leer nuevo</span>
+              </span>
+            </button>
+            <button
+              class="nav-item tab-btn"
+              role="tab"
+              aria-selected="false"
+              data-tab="lecturas"
+              id="tab-lecturas"
+              title="Mis lecturas"
+            >
+              <span class="nav-item-main">
+                <span class="nav-ic" id="nav-ic-lecturas" aria-hidden="true"></span>
+                <span class="sidebar-lbl">Mis lecturas</span>
+              </span>
+              <span class="sidebar-lbl nav-badge al-num oculto" id="nav-badge-lecturas"></span>
+            </button>
+            <button
+              class="nav-item tab-btn"
+              role="tab"
+              aria-selected="false"
+              data-tab="ajustes"
+              id="tab-ajustes"
+              title="Ajustes"
+            >
+              <span class="nav-item-main">
+                <span class="nav-ic" id="nav-ic-ajustes" aria-hidden="true"></span>
+                <span class="sidebar-lbl">Ajustes</span>
+              </span>
+            </button>
+          </nav>
 
-      <!-- ==================== PESTAÑA AJUSTES ==================== -->
-      <section class="vista" id="vista-ajustes" role="tabpanel" aria-labelledby="tab-ajustes">
-        <div class="ajustes-scroll" id="aj-scroll">
-          <div class="ajustes-cont" id="aj-cont"></div>
+          <!-- Estanterías (etiquetas de tus lecturas con color propio) -->
+          <div class="sidebar-shelves oculto" id="sidebar-shelves">
+            <div class="sidebar-lbl sidebar-shelves-head">Estanterías</div>
+            <div class="sidebar-shelves-list" id="sidebar-shelves-list"></div>
+          </div>
         </div>
-      </section>
-    </main>
 
-    <!-- Pie contextual fijo -->
-    <footer class="footer" id="pie">
-      <div class="footer-izq">
-        <span class="footer-ic oculto" id="pie-icono" aria-hidden="true"></span>
-        <div class="footer-textos">
-          <div class="footer-fila" id="pie-fila">
-            <span class="footer-titulo oculto" id="pie-titulo"></span>
-            <span class="footer-detalle oculto" id="pie-detalle"></span>
+        <div class="sidebar-foot sidebar-lbl al-num" id="sidebar-foot">100 % local</div>
+      </aside>
+
+      <!-- Columna derecha: vistas principales + pie contextual -->
+      <div class="app-main-col">
+        <main class="stage" id="app-stage">
+          <!-- ==================== PESTAÑA LEER ==================== -->
+          <section class="vista activa" id="vista-leer" role="tabpanel" aria-labelledby="tab-leer">
+            <div class="leer-layout">
+              <div class="leer-mesa" id="leer-mesa"></div>
+              <aside class="leer-lado" id="leer-lado"></aside>
+            </div>
+          </section>
+
+          <!-- ==================== PESTAÑA MIS LECTURAS ==================== -->
+          <section class="vista" id="vista-lecturas" role="tabpanel" aria-labelledby="tab-lecturas">
+            <div class="lecturas-shell">
+              <div class="lecturas-top">
+                <div class="lecturas-cab-row">
+                  <div class="lecturas-cab">
+                    <h1 class="h-titulo">Mis lecturas</h1>
+                    <p class="h-sub" id="lec-sub">Todo lo que has convertido en audio, lo más nuevo arriba.</p>
+                  </div>
+                  <div class="segmentado oculto" id="lec-filtro" role="group" aria-label="Filtrar lecturas"></div>
+                </div>
+                <div class="lecturas-barra oculto" id="lec-barra">
+                  <div class="buscador-wrap">
+                    <span class="buscador-ic" id="lec-lupa-ic" aria-hidden="true"></span>
+                    <input
+                      type="text"
+                      id="lec-buscar"
+                      class="buscador-input"
+                      placeholder="Buscar por título, documento, voz o etiqueta..."
+                      autocomplete="off"
+                      spellcheck="false"
+                    />
+                    <span class="kbd-hint" id="lec-kbd-hint" aria-hidden="true">Ctrl F</span>
+                    <button class="buscador-limpiar oculto" id="lec-buscar-limpiar" title="Borrar búsqueda" aria-label="Borrar búsqueda"></button>
+                  </div>
+                </div>
+                <div class="lecturas-estante-bar oculto" id="lec-estante-bar"></div>
+              </div>
+
+              <div class="lecturas-scroll" id="lec-scroll">
+                <div class="lecturas-lista" id="lec-lista"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== PESTAÑA AJUSTES ==================== -->
+          <section class="vista" id="vista-ajustes" role="tabpanel" aria-labelledby="tab-ajustes">
+            <div class="ajustes-scroll" id="aj-scroll">
+              <div class="ajustes-cont" id="aj-cont"></div>
+            </div>
+          </section>
+        </main>
+
+        <!-- Pie contextual fijo -->
+        <footer class="footer" id="pie">
+          <div class="footer-izq">
+            <span class="footer-ic oculto" id="pie-icono" aria-hidden="true"></span>
+            <div class="footer-textos">
+              <div class="footer-fila" id="pie-fila">
+                <span class="footer-titulo oculto" id="pie-titulo"></span>
+                <span class="footer-detalle oculto" id="pie-detalle"></span>
+              </div>
+              <div class="footer-sub oculto" id="pie-sub"></div>
+              <div class="barra-pista barra-pie oculto" id="pie-barra-wrap">
+                <div class="barra-lleno" id="pie-barra"></div>
+              </div>
+            </div>
           </div>
-          <div class="footer-sub oculto" id="pie-sub"></div>
-          <div class="barra-pista barra-pie oculto" id="pie-barra-wrap">
-            <div class="barra-lleno" id="pie-barra"></div>
-          </div>
-        </div>
+          <div class="footer-botones" id="pie-botones"></div>
+        </footer>
       </div>
-      <div class="footer-botones" id="pie-botones"></div>
-    </footer>
+    </div>
   </div>
 
   <!-- Superposición de arrastrar y soltar -->
@@ -162,7 +235,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: REGISTRO ==================== -->
+  <!-- ==================== MODAL: REGISTRO / LICENCIAS ==================== -->
   <div class="modal-backdrop oculto" id="modal-registro" role="dialog" aria-modal="true" aria-labelledby="reg-titulo">
     <div class="modal-card modal-lg">
       <div class="modal-body modal-body-reg">

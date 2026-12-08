@@ -518,6 +518,22 @@ def serializar_lectura(d, hoy=None):
     notas_texto = f"{n_notas} nota" + ("" if n_notas == 1 else "s") if n_notas else ""
     voz_clave = d.get("voz") or ""
     voz_nombre = NOMBRE_VOZ.get(voz_clave, voz_clave)
+    idioma_raw = str(d.get("idioma") or "").strip().lower()
+    if idioma_raw in ("es", "en"):
+        idioma_codigo = idioma_raw.upper()
+    elif voz_clave.startswith(("ef_", "em_", "es_")):
+        idioma_codigo = "ES"
+    elif voz_clave.startswith(("af_", "am_", "bf_", "bm_", "en_")):
+        idioma_codigo = "EN"
+    else:
+        idioma_codigo = ""
+    dur_total = float(av.get("duracion") or d.get("duracion") or 0)
+    if av.get("terminada"):
+        progreso = 100
+    elif (av.get("t") or 0) > 5 and dur_total > 0:
+        progreso = max(1, min(99, round((float(av["t"]) / dur_total) * 100)))
+    else:
+        progreso = 0
     doc = d.get("documento") or ""
     doc_limpio = doc.replace("+", " ")
     dur_txt = duracion_corta(d.get("duracion", 0))
@@ -539,6 +555,7 @@ def serializar_lectura(d, hoy=None):
         "archivo_sugerido": archivo_sugerido,
         "voz": voz_clave,
         "voz_nombre": voz_nombre,
+        "idioma": idioma_codigo,
         "duracion": d.get("duracion", 0),
         "duracion_corta": dur_txt,
         "tramo": d.get("tramo") or "",
@@ -550,6 +567,7 @@ def serializar_lectura(d, hoy=None):
         "peso_texto": megas(d.get("peso") or 0),
         "etiquetas": list(d.get("etiquetas") or []),
         "avance": av,
+        "progreso": progreso,
         "va": va,
         "notas": n_notas,
         "notas_texto": notas_texto,

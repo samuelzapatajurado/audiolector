@@ -122,7 +122,7 @@ def lanzar_web(
 
     cfg = N.cargar_cfg()
     tema_ini = N.tema_efectivo(cfg)
-    fondo_ini = "#13161D" if tema_ini == "oscuro" else "#EEF0F3"
+    fondo_ini = "#151412" if tema_ini == "oscuro" else "#F6F3EC"
 
     ventana_ref = {"win": None}
 
@@ -141,9 +141,9 @@ def lanzar_web(
         title=N.TITULO,
         url=index_url,
         js_api=bridge,
-        width=980,
-        height=710,
-        min_size=(860, 600),
+        width=1060,
+        height=730,
+        min_size=(680, 560),
         background_color=fondo_ini,
         text_select=True,
     )
