@@ -1094,7 +1094,7 @@
         <div class="estado-vacio">
           <div class="estado-vacio-ic">${ICONS.onda}</div>
           <div class="estado-vacio-titulo">Todavía no has convertido nada en audio</div>
-          <div class="estado-vacio-sub">Lo que conviertas en Leer nuevo queda aquí, para volver a oírlo cuando quieras.</div>
+          <div class="estado-vacio-sub">Lo que conviertas en Nueva lectura queda aquí, para volver a oírlo cuando quieras.</div>
           <button class="btn btn-primario btn-lg" id="btn-ir-leer">Leer un documento</button>
         </div>`;
       const b = $("btn-ir-leer");
