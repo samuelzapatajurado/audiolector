@@ -4,11 +4,14 @@
 // El computador los arma sin comprimir (el MP3 y las imagenes ya vienen
 // comprimidos), asi que basta con leer el indice del final del archivo y
 // cortar cada pedazo con slice(): nada se carga entero en memoria hasta que
-// se pide. Si alguien vuelve a comprimir el paquete, se descomprime con
-// DecompressionStream, si el navegador lo trae.
+// se pide. Para entradas chicas/medianas sin comprimir, pedazoPropio() lee el
+// encabezado local y los bytes en una sola lectura del sistema de archivos
+// (la mitad de viajes al disco en iOS y Android). Si alguien vuelve a
+// comprimir el paquete, se descomprime con DecompressionStream.
 
 const Zip = (() => {
   const FIN = 0x06054b50, CENTRAL = 0x02014b50, LOCAL = 0x04034b50;
+  const MAX_CORTE_UNICO = 4 * 1024 * 1024;    // 4 MB: cubre todas las paginas y miniaturas
 
   async function vista(archivo, desde, hasta) {
     return new DataView(await archivo.slice(desde, hasta).arrayBuffer());
@@ -43,7 +46,7 @@ const Zip = (() => {
       const lComentario = indice.getUint16(p + 32, true);
       const local = indice.getUint32(p + 42, true);
       const nombre = nombres.decode(new Uint8Array(indice.buffer, indice.byteOffset + p + 46, lNombre));
-      entradas.set(nombre, {metodo, comprimido, tamano, local});
+      entradas.set(nombre, {metodo, comprimido, tamano, local, lNombre});
       p += 46 + lNombre + lExtra + lComentario;
     }
 
@@ -63,7 +66,30 @@ const Zip = (() => {
       throw new Error('zip-comprimido');
     }
 
-    return {entradas, pedazo};
+    // Copia propia en Blob (independiente del File temporal). Para paginas sin
+    // comprimir hace una sola lectura de encabezado + contenido.
+    async function pedazoPropio(nombre, tipo) {
+      const e = entradas.get(nombre);
+      if (!e) return null;
+      if (e.metodo === 0 && e.comprimido <= MAX_CORTE_UNICO) {
+        const finEst = Math.min(tam, e.local + 30 + e.lNombre + 256 + e.comprimido);
+        const buf = await archivo.slice(e.local, finEst).arrayBuffer();
+        if (buf.byteLength < 30) throw new Error('zip-roto');
+        const cab = new DataView(buf, 0, 30);
+        if (cab.getUint32(0, true) !== LOCAL) throw new Error('zip-roto');
+        const ini = 30 + cab.getUint16(26, true) + cab.getUint16(28, true);
+        if (ini + e.comprimido <= buf.byteLength) {
+          const bytes = new Uint8Array(buf, ini, e.comprimido);
+          return {blob: new Blob([bytes], {type: tipo}), bytes: e.comprimido};
+        }
+      }
+      const trozo = await pedazo(nombre);
+      if (!trozo) return null;
+      const datos = await trozo.arrayBuffer();
+      return {blob: new Blob([datos], {type: tipo}), bytes: datos.byteLength};
+    }
+
+    return {entradas, pedazo, pedazoPropio};
   }
 
   return {abrir};

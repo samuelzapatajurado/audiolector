@@ -114,6 +114,10 @@ def prueba_intercambio_por_onedrive():
         (cel / "Otra cosa (notas del iPhone) 2.json").write_text(json.dumps({
             "formato": A.NOTAS_FORMATO, "id": A.id_de_lectura(c1), "desde": "iphone",
             "notas": [nota("tel1", 4), nota("pc1", 7, borrada=True)]}), encoding="utf-8")
+        # Tambien un archivo exportado desde Android / otro celular ("notas del celular").
+        (cel / "Lectura uno (notas del celular).json").write_text(json.dumps({
+            "formato": A.NOTAS_FORMATO, "id": A.id_de_lectura(c1), "desde": "celular",
+            "notas": [nota("and1", 6)]}), encoding="utf-8")
         (cel / "Ajena (notas del iPhone).json").write_text(json.dumps({
             "formato": A.NOTAS_FORMATO, "id": "0000000000000000", "notas": [nota("z", 1)]}), encoding="utf-8")
         (cel / "Rota (notas del iPhone).json").write_text("{no es json", encoding="utf-8")
@@ -121,13 +125,13 @@ def prueba_intercambio_por_onedrive():
         A.SALIDAS = salidas
         try:
             juntadas, escritas = V.intercambiar_notas(cel)
-            assert (juntadas, escritas) == (1, 1), (juntadas, escritas)
+            assert (juntadas, escritas) == (2, 1), (juntadas, escritas)
             notas = {n["id"]: n for n in SV.leer_notas(c1)[0]}
-            assert set(notas) == {"pc1", "tel1"} and notas["pc1"].get("borrada")
+            assert set(notas) == {"pc1", "tel1", "and1"} and notas["pc1"].get("borrada")
             assert [n["id"] for n in SV.leer_notas(c2)[0]] == ["pc2"], "la otra lectura no se toca"
             del_pc = json.loads((cel / ("Lectura uno" + A.NOTAS_DEL_PC)).read_text(encoding="utf-8"))
             assert del_pc["formato"] == A.NOTAS_FORMATO and del_pc["id"] == A.id_de_lectura(c1)
-            assert {n["id"] for n in del_pc["notas"]} == {"pc1", "tel1"}
+            assert {n["id"] for n in del_pc["notas"]} == {"pc1", "tel1", "and1"}
             assert not (cel / ("Lectura dos" + A.NOTAS_DEL_PC)).exists(), "sin paquete alla, no se escribe"
             # Otra vez: nada nuevo, nada que escribir.
             assert V.intercambiar_notas(cel) == (0, 0)

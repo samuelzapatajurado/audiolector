@@ -234,6 +234,66 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: LLEVAR AL CELULAR (WI-FI + NUBE) ==================== -->
+  <div class="modal-backdrop oculto" id="modal-celular" role="dialog" aria-modal="true" aria-labelledby="cel-modal-titulo">
+    <div class="modal-card modal-celular-card">
+      <div class="modal-body cel-modal-body">
+        <div class="modal-cab modal-cab-between">
+          <h2 class="modal-titulo" id="cel-modal-titulo">Llevar al celular</h2>
+          <button class="btn-icono" id="cel-cerrar-x" title="Cerrar" aria-label="Cerrar"></button>
+        </div>
+        <p class="modal-sub" id="cel-modal-lectura"></p>
+
+        <div id="cel-elegir" class="cel-opciones">
+          <button type="button" class="cel-opcion" id="cel-op-wifi">
+            <div class="cel-opcion-cab">
+              <strong>Wi-Fi local (rápido, sin nube)</strong>
+              <span class="cel-tag">Recomendado en casa</span>
+            </div>
+            <p class="cel-opcion-desc">Escanea un código QR con tu iPhone o Android y baja el archivo directo a tu celular en segundos, sin subirlo a Drive.</p>
+          </button>
+          <button type="button" class="cel-opcion" id="cel-op-nube">
+            <div class="cel-opcion-cab">
+              <strong id="cel-op-nube-tit">Guardar en la nube</strong>
+            </div>
+            <p class="cel-opcion-desc" id="cel-op-nube-desc">Guarda el paquete .zip en tu carpeta sincronizada (Google Drive u OneDrive) y sincroniza tus notas automáticamente.</p>
+          </button>
+        </div>
+
+        <div id="cel-wifi" class="cel-wifi oculto">
+          <div id="cel-wifi-cargando" class="cel-wifi-cargando">
+            <span class="spinner" aria-hidden="true"></span>
+            <span id="cel-wifi-cargando-txt">Preparando paquete para Wi-Fi local…</span>
+          </div>
+          <div id="cel-wifi-listo" class="cel-wifi-listo oculto">
+            <div class="cel-qr-marco" id="cel-qr-box"></div>
+            <div class="cel-wifi-info">
+              <ol class="cel-wifi-pasos">
+                <li>Con la <strong>cámara de tu celular</strong> escanea el QR y toca <strong>Descargar lectura</strong> (se guarda en tu celular, no en el PC).</li>
+                <li>Abre tu icono de <strong>Audiolector</strong> en el celular, toca <strong>+ Agregar lectura</strong> y elige el archivo en <strong>Recientes</strong> o <strong>Descargas</strong>.</li>
+              </ol>
+              <div class="cel-url-fila">
+                <code class="cel-url selectable" id="cel-wifi-url"></code>
+                <button type="button" class="btn btn-secundario btn-sm" id="cel-wifi-copiar">Copiar</button>
+              </div>
+              <p class="cel-wifi-meta" id="cel-wifi-meta"></p>
+              <div class="cel-wifi-prog oculto" id="cel-wifi-prog">
+                <div class="progreso-pista"><div class="progreso-lleno" id="cel-wifi-barra"></div></div>
+                <p class="cel-wifi-estado" id="cel-wifi-estado"></p>
+              </div>
+              <p class="cel-wifi-nota">Ambos equipos deben estar en el mismo Wi-Fi. Si Windows pregunta por el firewall, elige «Redes privadas» y toca Permitir.</p>
+            </div>
+          </div>
+          <p id="cel-wifi-error" class="conf-aviso oculto"></p>
+        </div>
+      </div>
+      <div class="modal-footer modal-footer-end">
+        <button class="btn btn-secundario oculto" id="cel-volver">Otras opciones</button>
+        <button class="btn btn-primario" id="cel-cerrar">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: CONFIRMAR / AVISO ==================== -->
   <div class="modal-backdrop oculto" id="modal-confirmar" role="dialog" aria-modal="true" aria-labelledby="conf-titulo">
     <div class="modal-card modal-md">

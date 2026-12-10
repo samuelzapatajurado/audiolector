@@ -16,7 +16,7 @@ Leer artículos científicos y capítulos extensos en PDF genera fatiga visual y
 1. **Análisis visual de páginas en ONNX (`PP-DocLayoutV3` + `RapidOCR`)**: clasifica bloques de texto, títulos, encabezados, pies, notas al pie, tablas, figuras y fórmulas en 1 o 2 columnas en orden de lectura natural, con OCR automático solo en páginas escaneadas.
 2. **Filtrado académico auditable**: omite portada/filiaciones, encabezados, pies, números de página, tablas, figuras, notas al pie, índice impreso y lista de referencias (reanudando automáticamente al siguiente capítulo en libros completos), y retira citas APA/Vancouver del audio dejándolas tachadas a la vista en el visor.
 3. **Síntesis neuronal local (`Kokoro-82M` en `kokoro-onnx`)**: genera un MP3 a tasa constante con marcas de tiempo por frase en español (latinoamericano o de España) e inglés (EE. UU. y británico).
-4. **Visor sincronizado + app móvil offline (`celular/`)**: muestra la página real del PDF y resalta línea por línea la frase que suena, con notas personales guardadas localmente y paquete `.zip` opcional para escuchar sin internet en el teléfono.
+4. **Visor sincronizado + app móvil offline (`celular/`)**: muestra la página real del PDF y resalta línea por línea la frase que suena, con notas personales guardadas localmente y envío de paquetes `.zip` optimizados (WebP + 48 kbps CBR) al celular por **Wi-Fi local (QR)** o carpeta en la nube, para escuchar sin internet en iOS y Android.
 5. **Interfaz nativa fluida**: ventana de escritorio en **Microsoft Edge WebView2** (`pywebview`, 100 % offline, 60 FPS) con instancia única nativa de Windows y soporte opcional para **MinerU** cuando está instalado.
 
 ---
@@ -73,8 +73,8 @@ uv pip install --python .venv/Scripts/python.exe -e .
 - `audiolector_main.py` — Despachador único de GUI y workers internos (`--worker-leer`, `--worker-servidor`).
 - `audiolector.py` — Reglas lingüísticas y editoriales (filtrado de citas, secciones, ligaduras, informe y visor HTML).
 - `motor_onnx.py` — Inferencia ONNX local (`PP-DocLayoutV3`, `RapidOCR` multilingüe bajo demanda y `kokoro-onnx`) + gestor de descarga atómica con verificación SHA-256.
-- `ui_web/` — Interfaz nativa Edge WebView2 (`app.py`, `bridge.py`, `nucleo.py`, `instancia_unica.py`, `assets/` 100 % offline).
+- `ui_web/` — Interfaz nativa Edge WebView2 (`app.py`, `bridge.py`, `nucleo.py`, `instancia_unica.py`, `wifi.py` para transferencia Wi-Fi local con QR y `assets/` 100 % offline).
 - `servidor.py` — Servidor HTTP local autenticado (`127.0.0.1`) para persistir progreso de escucha y notas del visor.
-- `celular/` — Aplicación web instalable (PWA) sin servidor para reproducir paquetes `.zip` en iOS/móvil.
+- `celular/` — Aplicación web instalable (PWA) Liquid Glass Editorial para iOS y Android con importación streaming por lotes, temporizador de apagado, *Wake Lock*, respaldo/restauración de avance y soporte sin conexión.
 - `packaging/` e `installer/` — Especificación PyInstaller (`onedir`) y script Inno Setup 6.
 - `docs/dnda/` — Memoria descriptiva técnica, manual de usuario y formulario base para registro de soporte lógico ante la DNDA.

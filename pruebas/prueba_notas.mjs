@@ -240,6 +240,35 @@ d = enDisco('notas.json');
 revisar(d.notas.filter(x => !x.borrada).length === 2 && !(await js('localStorage.getItem(PENDIENTES)')),
         'al volver el servidor (misma clave), se guarda lo pendiente');
 
+console.log('\nSubrayar directo sobre el PDF sin duplicados');
+const fPdf = await js(`(() => {
+  const usadas = new Set();
+  for (const x of vivas()) for (let k = x.k0; k <= x.k1; k++) usadas.add(k);
+  return F.findIndex((f, n) => f.lin && f.lin.length && !usadas.has(kDeN(n)));
+})()`);
+await js(`abrirSelPdf(${fPdf}, ${fPdf})`);
+await espera(200);
+revisar(await js(`!barrita.hidden && marco.querySelectorAll('.sel-pag').length > 0`),
+        'seleccionar una frase directo en el PDF muestra la capa azul y la barrita');
+await js(`barrita.querySelector('[data-accion=subrayar]').click()`);
+await espera(900);
+const subPdf = await js(`(() => {
+  const v = vivas(), ult = v[v.length - 1];
+  return {total: v.length, estilo: ult && ult.estilo,
+          enPdf: marco.querySelectorAll('.marca-pag.c-sub[data-nota="' + ult.id + '"]').length,
+          enTexto: articulo.querySelectorAll('mark.nota.sub[data-nota="' + ult.id + '"]').length,
+          id: ult && ult.id};
+})()`);
+revisar(subPdf.total === 3 && subPdf.estilo === 'subrayado' && subPdf.enPdf > 0 && subPdf.enTexto > 0,
+        'subrayar desde el PDF guarda una sola nota y la pinta en PDF y texto');
+await js(`abrirSelPdf(${fPdf}, ${fPdf})`);
+await espera(200);
+revisar(await js(`!editor.hidden && editando && editando.id === ${JSON.stringify(subPdf.id)} && vivas().length === 3`),
+        'volver a tocar una frase ya marcada en el PDF abre su editor sin duplicarla');
+await js(`editor.querySelector('[data-accion=borrar]').click()`);
+await espera(900);
+revisar(await js(`vivas().length === 2`), 'borrar esa nota de prueba deja las 2 anteriores');
+
 revisar(!errores.length, 'sin errores de la página' + (errores.length ? ': ' + errores.slice(0, 3).join(' | ') : ''));
 ws.close();
 chrome.kill();

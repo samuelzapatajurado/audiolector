@@ -62,7 +62,8 @@ function recomprimido(origen) {
 // ------------------------------------------------------------ servidor
 const TIPOS = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
                '.css': 'text/css; charset=utf-8', '.webmanifest': 'application/manifest+json',
-               '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml'};
+               '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml',
+               '.woff2': 'font/woff2'};
 const pedidos = [];
 const conexiones = new Set();
 const servidor = http.createServer((req, res) => {
@@ -445,6 +446,142 @@ async function main() {
   const pausaEn = await js('window.Audiolector.audio.currentTime');
   revisar(await js('window.Audiolector.audio.paused'), 'pausa');
 
+  decir('\n6c. Vistas del lector: Solo PDF, Solo texto y Ambos');
+  await js('document.getElementById("b-ver-hoja").click()', true);
+  await espera(500);
+  const soloPdf = await js(`(() => {
+    const c = document.querySelector('.cuerpo').getBoundingClientRect();
+    const h = document.getElementById('vista-hoja').getBoundingClientRect();
+    const t = document.querySelector('.vista-texto').getBoundingClientRect();
+    const a = document.getElementById('asa').getBoundingClientRect();
+    const m = document.getElementById('mandos').getBoundingClientRect();
+    const p = document.getElementById('b-play').getBoundingClientRect();
+    const arriba = document.elementFromPoint(p.left + p.width / 2, p.top + p.height / 2);
+    return {
+      vista: window.Audiolector.vista,
+      clase: document.body.classList.contains('solo-hoja'),
+      altoHoja: Math.round(h.height), altoCuerpo: Math.round(c.height),
+      textoOculto: t.height === 0, asaOculta: a.height === 0,
+      sobreMandos: h.bottom <= m.top + 1, playLibre: !!arriba && !!arriba.closest('#b-play'),
+    };
+  })()`);
+  e = await js(ESTADO);
+  decir('   soloPdf:', JSON.stringify(soloPdf));
+  revisar(soloPdf.vista === 'hoja' && soloPdf.clase && soloPdf.textoOculto && soloPdf.asaOculta &&
+          Math.abs(soloPdf.altoHoja - soloPdf.altoCuerpo) <= 2 && soloPdf.sobreMandos && soloPdf.playLibre && e.renglonVisible,
+          'Solo PDF oculta el texto, llena todo el cuerpo sobre los mandos y muestra el renglón');
+  await foto('6c_solo_pdf.png');
+  // Desplazamiento continuo por todas las paginas del PDF
+  const scrollPdf = await js(`(async () => {
+    const h = document.getElementById('hoja');
+    const p2 = document.querySelector('#marco .pag-hoja[data-p="2"]');
+    if (!p2) return {sinP2: true};
+    const pAntes = window.Audiolector.lectura.pagina;
+    h.dispatchEvent(new WheelEvent('wheel', {deltaY: 300, bubbles: true}));
+    h.scrollTop = p2.offsetTop + 40;
+    await new Promise(r => setTimeout(r, 450));
+    const pagDespues = window.Audiolector.lectura.pagina;
+    const badge = document.getElementById('n-pagina').textContent;
+    const boton = !document.getElementById('b-seguir-hoja').hidden;
+    const p2Cargada = p2.querySelector('img').complete && p2.querySelector('img').naturalWidth > 0;
+    document.getElementById('b-seguir-hoja').click();
+    await new Promise(r => setTimeout(r, 600));
+    const volvio = window.Audiolector.lectura.pagina === pAntes && document.getElementById('b-seguir-hoja').hidden;
+    return {pAntes, pagDespues, badge, boton, p2Cargada, volvio, totalPags: document.querySelectorAll('#marco .pag-hoja').length};
+  })()`, true);
+  decir('   scrollPdf:', JSON.stringify(scrollPdf));
+  revisar(!scrollPdf.sinP2 && scrollPdf.totalPags >= 2 && scrollPdf.pagDespues === 2 && scrollPdf.badge === 'p. 2' &&
+          scrollPdf.boton && scrollPdf.p2Cargada && scrollPdf.volvio,
+          'desplazamiento continuo en PDF: baja a la página 2, la carga, muestra "Seguir la voz" y vuelve');
+  // Subrayar / resaltar directo sobre el PDF sin duplicados
+  const antesNotas = await js('window.Audiolector.lectura.notas.filter(x => !x.borrada).length');
+  await js('window.Audiolector.seleccionarFrasesPdf(4, 4)', true);
+  await espera(200);
+  await js('document.getElementById("b-sel-sig").click()', true);
+  await espera(200);
+  const selPdfInfo = await js(`(() => ({
+    barra: !document.getElementById('barrita').hidden,
+    selBarra: !document.getElementById('sel-pdf-barra').hidden,
+    texto: document.getElementById('sel-pdf-info').textContent,
+    capas: document.querySelectorAll('#marco .sel-pag').length,
+  }))()`);
+  revisar(selPdfInfo.barra && selPdfInfo.selBarra && selPdfInfo.texto === '2 frases' && selPdfInfo.capas > 0,
+          'seleccionar directo en el PDF muestra 2 frases, capa azul y la barrita');
+  await foto('6e_sel_pdf.png');
+  await js('document.querySelector("#barrita [data-accion=subrayar]").click()', true);
+  await espera(300);
+  const trasSubPdf = await js(`(() => {
+    const viv = window.Audiolector.lectura.notas.filter(x => !x.borrada);
+    const ult = viv[viv.length - 1];
+    return {
+      vivas: viv.length, estilo: ult && ult.estilo,
+      enPdf: document.querySelectorAll('#marco .marca-pag.c-sub').length,
+      enTexto: document.querySelectorAll('#texto mark.nota.sub').length,
+      limpio: document.getElementById('barrita').hidden && document.getElementById('sel-pdf-barra').hidden &&
+              document.querySelectorAll('#marco .sel-pag').length === 0,
+    };
+  })()`);
+  revisar(trasSubPdf.vivas === antesNotas + 1 && trasSubPdf.estilo === 'subrayado' &&
+          trasSubPdf.enPdf > 0 && trasSubPdf.enTexto > 0 && trasSubPdf.limpio,
+          'subrayar desde el PDF guarda una sola nota y la pinta en PDF y texto');
+  // Volver a marcar el mismo rango no crea duplicados: actualiza la existente
+  await js('window.Audiolector.seleccionarFrasesPdf(4, 5)', true);
+  await espera(150);
+  await js('document.querySelector("#barrita [data-color=amarillo]").click()', true);
+  await espera(300);
+  const sinDup = await js(`(() => {
+    const viv = window.Audiolector.lectura.notas.filter(x => !x.borrada);
+    const ult = viv[viv.length - 1];
+    return {vivas: viv.length, estilo: ult && ult.estilo, color: ult && ult.color, id: ult && ult.id};
+  })()`);
+  revisar(sinDup.vivas === antesNotas + 1 && sinDup.estilo === 'resaltado' && sinDup.color === 'amarillo',
+          'marcar de nuevo el mismo rango en el PDF actualiza la nota sin duplicarla');
+  // Limpiar esa nota de prueba para no alterar el conteo de las secciones siguientes
+  await js(`(() => {
+    const L = window.Audiolector.lectura;
+    L.notas = L.notas.filter(n => n.id !== ${JSON.stringify(sinDup.id)});
+    return window.Audiolector.BD.ponerNotas(L.id, L.notas.map(({perdida, ...r}) => r), {enviadas: L.enviadas || 0});
+  })()`);
+  await espera(200);
+  await js('document.getElementById("b-ver-hoja").click()', true);
+  await espera(500);
+  const soloTexto = await js(`(() => {
+    const c = document.querySelector('.cuerpo').getBoundingClientRect();
+    const h = document.getElementById('vista-hoja').getBoundingClientRect();
+    const t = document.querySelector('.vista-texto').getBoundingClientRect();
+    return {
+      vista: window.Audiolector.vista,
+      clase: document.body.classList.contains('sin-hoja'),
+      hojaOculta: h.height === 0,
+      altoTexto: Math.round(t.height), altoCuerpo: Math.round(c.height),
+    };
+  })()`);
+  e = await js(ESTADO);
+  decir('   soloTexto:', JSON.stringify(soloTexto));
+  revisar(soloTexto.vista === 'texto' && soloTexto.clase && soloTexto.hojaOculta &&
+          Math.abs(soloTexto.altoTexto - soloTexto.altoCuerpo) <= 2 && e.textoVisible,
+          'Solo texto oculta el PDF, llena todo el cuerpo y muestra la frase');
+  await foto('6d_solo_texto.png');
+  await js('document.getElementById("b-ver-hoja").click()', true);
+  await espera(500);
+  const ambos = await js(`(() => ({
+    vista: window.Audiolector.vista,
+    altoHoja: Math.round(document.getElementById('vista-hoja').getBoundingClientRect().height),
+    altoTexto: Math.round(document.querySelector('.vista-texto').getBoundingClientRect().height),
+  }))()`);
+  revisar(ambos.vista === 'ambos' && ambos.altoHoja >= 90 && ambos.altoTexto >= 130,
+          'tercer toque vuelve a Ambos (PDF y texto)');
+  // Selector directo en Ajustes de lectura (Aa).
+  await js('document.getElementById("b-ajustes").click()', true);
+  await hasta('document.getElementById("h-ajustes").classList.contains("visible")');
+  await js('document.querySelector("#vista-selector [data-vista=hoja]").click()', true);
+  await espera(300);
+  revisar(await js('window.Audiolector.vista === "hoja" && document.body.classList.contains("solo-hoja")'),
+          'el selector de Ajustes cambia directo a Solo PDF');
+  await js('document.querySelector("#vista-selector [data-vista=ambos]").click()', true);
+  await js('document.querySelector("#h-ajustes [data-cerrar]").click()', true);
+  await hasta('document.getElementById("h-ajustes").hidden', 3000, 'cerrar ajustes vista');
+
   decir('\n7. Volver a Mis lecturas: recuerda por dónde iba');
   await js('document.getElementById("b-volver").click()', true);
   await hasta('!document.body.classList.contains("en-lector")');
@@ -545,6 +682,23 @@ async function main() {
   await foto('10_apaisado_oscuro.png');
   await P('Emulation.setDeviceMetricsOverride', {width: 390, height: 844, deviceScaleFactor: 3, mobile: true});
   await P('Emulation.setEmulatedMedia', {features: [{name: 'prefers-color-scheme', value: 'light'}]});
+
+  decir('\n11b. Ajustes Liquid Glass: tema manual, temporizador de apagado y atajos');
+  await js('document.getElementById("b-ajustes").click()', true);
+  await hasta('document.getElementById("h-ajustes").classList.contains("visible")');
+  await js('document.querySelector("#tema-selector [data-tema=oscuro]").click()', true);
+  revisar(await js('document.documentElement.dataset.tema') === 'oscuro', 'el selector de apariencia aplica tema oscuro manual');
+  await js('document.querySelector("#sueno-fichas [data-sueno=\\"15\\"]").click()', true);
+  revisar(await js('!document.getElementById("mandos-meta").hidden && /1[45]:\\d\\d/.test(document.getElementById("badge-sueno").textContent)'),
+          'el temporizador de apagado muestra la cuenta regresiva en el reproductor');
+  await foto('10b_ajustes_oscuro.png');
+  await js('document.querySelector("#sueno-fichas [data-sueno=\\"0\\"]").click()', true);
+  revisar(await js('document.getElementById("mandos-meta").hidden'), 'apagar el temporizador oculta la insignia');
+  await js('document.querySelector("#tema-selector [data-tema=auto]").click()', true);
+  revisar(await js('!("tema" in document.documentElement.dataset)'), 'volver a Auto quita el forzado de tema');
+  await js('document.querySelector("#h-ajustes [data-cerrar]").click()', true);
+  await hasta('document.getElementById("h-ajustes").hidden', 3000, 'cerrar ajustes');
+  revisar(await js('document.getElementById("instalar-android").hidden'), 'en iPhone no se duplica el aviso de instalación de Android');
   await js('document.getElementById("b-play").click()', true);
 
   decir('\n12. Quitar una lectura del celular');
@@ -557,6 +711,31 @@ async function main() {
   await hasta('document.querySelectorAll("#lista .tarjeta").length === 1', 8000, 'quitar');
   const quedan = await js(`window.Audiolector.BD.todas().then(t => t.length)`);
   revisar(quedan === 1, 'en lo guardado queda una sola');
+
+  decir('\n12a. Respaldo y restauración: recupera avance y etiquetas al volver a agregar');
+  await js(`(() => { navigator.canShare = () => true;
+    navigator.share = async d => { window.__respaldo = await d.files[0].text(); }; })()`);
+  await js('window.Audiolector.exportarRespaldo()', true);
+  await hasta('!!window.__respaldo', 4000, 'exportar respaldo');
+  const respTxt = await js('window.__respaldo');
+  const respJson = JSON.parse(respTxt);
+  revisar(respJson.formato === 'audiolector-respaldo' && respJson.lecturas.length === 1 &&
+          respJson.lecturas[0].posicion > 15 && respJson.lecturas[0].etiquetas.includes('Clase 3'),
+          'el respaldo guarda avance, etiquetas y notas sin audio');
+  // Borrar la lectura, restaurar el respaldo (queda pendiente) y volver a agregar el .zip: debe recuperar avance y etiquetas.
+  await js(`document.querySelector('.tarjeta .quitar').click()`, true);
+  await hasta('!document.getElementById("h-confirmar").hidden');
+  await js('document.getElementById("b-quitar").click()', true);
+  await hasta('document.querySelectorAll("#lista .tarjeta").length === 0', 8000, 'vaciar biblioteca');
+  const respFile = path.join(TEMPORAL, 'Audiolector respaldo.json');
+  fs.writeFileSync(respFile, respTxt);
+  await elegir(respFile);
+  await hasta('/Respaldo restaurado/.test(document.getElementById("toast").textContent)', 5000, 'restaurar respaldo');
+  await elegir(ingles);
+  await hasta('document.querySelectorAll("#lista .tarjeta").length === 1', 20000, 'reagregar tras respaldo');
+  const trasResp = await js(`window.Audiolector.BD.todas().then(t => ({pos: t[0].posicion, etqs: t[0].etiquetas}))`);
+  revisar(trasResp.pos > 15 && trasResp.etqs.includes('Clase 3'),
+          `al reagregar la lectura tras un respaldo recupera avance (${trasResp.pos.toFixed(1)} s) y etiquetas`);
 
   // Con AUDIOLECTOR_PAQUETE_EXTRA, un paquete de verdad (una lectura larga):
   // se agrega, se abre, se salta a la mitad y se revisa el resaltado.

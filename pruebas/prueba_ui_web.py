@@ -591,6 +591,33 @@ class TestAudiolectorUIWeb(unittest.TestCase):
             self.assertIn("ini", usadas[0]["frases"][0])
             self.assertGreater(usadas[0]["frases"][0]["fin"], usadas[0]["frases"][0]["ini"])
 
+    def test_wifi_local_qr_y_descarga(self):
+        import urllib.request
+        from ui_web import wifi
+
+        svg = wifi.qr_svg("http://192.168.1.50:50000/abc123/")
+        self.assertTrue(svg.startswith("<svg ") and "</svg>" in svg)
+        zp = self.base / "prueba (Audiolector).zip"
+        zp.write_bytes(b"PK\x03\x04" + b"A" * 65536)
+        b, _win = self._make_bridge()
+        try:
+            r = b.iniciar_wifi_local("", "Lectura Wi-Fi", ruta_zip=str(zp))
+            self.assertTrue(r.get("ok"))
+            fin = time.time() + 5.0
+            while b._wifi is None and time.time() < fin:
+                time.sleep(0.05)
+            self.assertIsNotNone(b._wifi)
+            srv = b._wifi
+            op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            pag = op.open(f"http://127.0.0.1:{srv.puerto}/{srv.token}/", timeout=5).read().decode("utf-8")
+            self.assertIn("Lectura Wi-Fi", pag)
+            datos = op.open(f"http://127.0.0.1:{srv.puerto}/{srv.token}/descargar", timeout=5).read()
+            self.assertEqual(len(datos), zp.stat().st_size)
+            b.detener_wifi_local()
+            self.assertIsNone(b._wifi)
+        finally:
+            b.cerrar_limpio()
+
 
 if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(TestAudiolectorUIWeb)

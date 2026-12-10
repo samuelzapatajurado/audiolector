@@ -1003,19 +1003,29 @@
     const idiomaTxt = idioma === "EN" ? "documento en inglés" : idioma === "ES" ? "documento en español" : "";
     const etiquetas = d.etiquetas || [];
     const primera = etiquetas.length ? etiquetas[0] : null;
+    const tip = `${primera ? "Estantería " + primera : "Sin estantería"}${idiomaTxt ? " · " + idiomaTxt : ""}`;
+
+    if (d.portada) {
+      const borde = primera ? ` style="--portada-acento:${colorEstante(primera)};"` : "";
+      const insig = idioma ? `<span class="fila-portada-idioma">${esc(idioma)}</span>` : "";
+      return `
+        <div class="fila-portada${primera ? " con-estante" : ""}"${borde} title="${esc(tip)}" aria-hidden="true">
+          <img src="${d.portada}" alt="" loading="lazy" decoding="async" />
+          ${insig}
+        </div>`;
+    }
+
     const contenido = idioma
       ? `<span class="fila-lomo-idioma">${esc(idioma)}</span>`
       : ICONS.onda;
 
     if (primera) {
-      const tip = `Estantería ${primera}${idiomaTxt ? " · " + idiomaTxt : ""}`;
       return `
         <div class="fila-lomo" style="background:${colorEstante(primera)};" title="${esc(tip)}" aria-hidden="true">
           <span class="fila-lomo-raya"></span>
           ${contenido}
         </div>`;
     }
-    const tip = `Sin estantería${idiomaTxt ? " · " + idiomaTxt : ""}`;
     return `
       <div class="fila-lomo neutro" title="${esc(tip)}" aria-hidden="true">
         <span class="fila-lomo-raya"></span>
@@ -1422,6 +1432,8 @@
     peligro = false,
     soloAceptar = false,
     alConfirmar = null,
+    extraAccion = "",
+    alExtra = null,
   }) {
     const icEl = $("conf-icono");
     if (icono) {
@@ -1476,6 +1488,17 @@
       if (cb) cb();
     });
     bots.appendChild(bOk);
+
+    if (extraAccion && alExtra) {
+      const bEx = document.createElement("button");
+      bEx.className = "btn btn-primario";
+      bEx.textContent = extraAccion;
+      bEx.addEventListener("click", () => {
+        cerrarConfirmar();
+        alExtra();
+      });
+      bots.appendChild(bEx);
+    }
 
     $("modal-confirmar").classList.remove("oculto");
     setTimeout(() => {
@@ -1534,8 +1557,53 @@
     });
   }
 
-  // ============================================================ Paquete iPhone
-  async function llevarAlCelular(carpeta, titulo = "") {
+  // ============================================================ Paquete celular (Wi-Fi local + Nube)
+  let celularCtx = null;
+
+  function abrirModalCelular(carpeta, titulo = "") {
+    celularCtx = { carpeta, titulo };
+    const nube = (state.ajustes && state.ajustes.nube) || "Google Drive";
+    const rutaCorta = (state.ajustes && state.ajustes.carpeta_celular_corta) || "";
+    $("cel-modal-lectura").textContent = titulo || "";
+    $("cel-op-nube-tit").textContent = rutaCorta ? `Guardar en ${nube}` : "Guardar en la nube (Drive / OneDrive)";
+    $("cel-op-nube-desc").textContent = rutaCorta
+      ? `Guarda el paquete .zip en ${rutaCorta} y sincroniza tus notas automáticamente con el PC.`
+      : "Guarda el paquete .zip en tu carpeta sincronizada (Google Drive u OneDrive) y sincroniza tus notas automáticamente.";
+    $("cel-elegir").classList.remove("oculto");
+    $("cel-wifi").classList.add("oculto");
+    $("cel-volver").classList.add("oculto");
+    $("modal-celular").classList.remove("oculto");
+  }
+
+  async function iniciarWifiModal(carpeta, titulo = "", rutaZip = "") {
+    if (!api) return;
+    celularCtx = { carpeta, titulo, rutaZip };
+    $("cel-modal-lectura").textContent = titulo || "";
+    $("cel-elegir").classList.add("oculto");
+    $("cel-wifi").classList.remove("oculto");
+    $("cel-volver").classList.remove("oculto");
+    $("cel-wifi-cargando").classList.remove("oculto");
+    $("cel-wifi-cargando-txt").textContent = "Preparando paquete para Wi-Fi local…";
+    $("cel-wifi-listo").classList.add("oculto");
+    $("cel-wifi-error").classList.add("oculto");
+    $("cel-wifi-prog").classList.add("oculto");
+    $("modal-celular").classList.remove("oculto");
+    const res = await api.iniciar_wifi_local(carpeta || "", titulo || "", rutaZip || "");
+    if (res && !res.ok && res.error) {
+      $("cel-wifi-cargando").classList.add("oculto");
+      $("cel-wifi-error").textContent = res.error;
+      $("cel-wifi-error").classList.remove("oculto");
+    }
+  }
+
+  function cerrarModalCelular() {
+    $("modal-celular").classList.add("oculto");
+    if (api && typeof api.detener_wifi_local === "function") {
+      api.detener_wifi_local();
+    }
+  }
+
+  async function llevarAlCelularNube(carpeta, titulo = "") {
     if (!api) return;
     const res = await api.llevar_al_celular(carpeta, titulo);
     if (!res) return;
@@ -1547,6 +1615,10 @@
     if (!res.ok && res.error) {
       mostrarAviso("Audiolector", res.error);
     }
+  }
+
+  async function llevarAlCelular(carpeta, titulo = "") {
+    abrirModalCelular(carpeta, titulo);
   }
 
   async function elegirCarpetaCelular(continuarPaquete = false) {
@@ -1573,7 +1645,7 @@
             if (continuarPaquete && state.lecturaPendienteCelular) {
               const p = state.lecturaPendienteCelular;
               state.lecturaPendienteCelular = null;
-              llevarAlCelular(p.carpeta, p.titulo);
+              llevarAlCelularNube(p.carpeta, p.titulo);
             }
           }
         },
@@ -1588,7 +1660,7 @@
       if (continuarPaquete && state.lecturaPendienteCelular) {
         const p = state.lecturaPendienteCelular;
         state.lecturaPendienteCelular = null;
-        llevarAlCelular(p.carpeta, p.titulo);
+        llevarAlCelularNube(p.carpeta, p.titulo);
       }
     }
   }
@@ -1879,11 +1951,11 @@
       if (!datos.ok) {
         mostrarAviso(
           "Audiolector",
-          "No pude preparar la lectura para el iPhone.\n\n" + (datos.error || "")
+          "No pude preparar la lectura para el celular.\n\n" + (datos.error || "")
         );
       } else {
         abrirConfirmar({
-          titulo: "Listo para el iPhone",
+          titulo: "Listo para el celular",
           nombre: datos.titulo || "",
           lineas: datos.lineas || [],
           icono: "celular",
@@ -1891,7 +1963,40 @@
           accion: "Mostrar en la carpeta",
           otro: "Listo",
           alConfirmar: () => api && api.mostrar_en_carpeta(datos.ruta),
+          extraAccion: "Pasar ahora por Wi-Fi (QR)",
+          alExtra: () => iniciarWifiModal(datos.carpeta || "", datos.titulo || "", datos.ruta || ""),
         });
+      }
+    } else if (tipo === "wifi") {
+      if ($("modal-celular").classList.contains("oculto")) return;
+      const st = datos.estado || "";
+      if (st === "preparando") {
+        $("cel-wifi-cargando").classList.remove("oculto");
+        $("cel-wifi-cargando-txt").textContent = datos.detalle || "Empaquetando lectura…";
+        $("cel-wifi-listo").classList.add("oculto");
+        $("cel-wifi-error").classList.add("oculto");
+      } else if (st === "listo") {
+        $("cel-wifi-cargando").classList.add("oculto");
+        $("cel-wifi-error").classList.add("oculto");
+        $("cel-qr-box").innerHTML = datos.svg_qr || "";
+        $("cel-wifi-url").textContent = datos.url || "";
+        $("cel-wifi-meta").textContent = `${datos.nombre || ""} · ${datos.peso || ""}` +
+          (datos.reutilizado ? " (paquete ya listo)" : "");
+        $("cel-wifi-listo").classList.remove("oculto");
+      } else if (st === "descargando") {
+        const pct = Math.round((datos.progreso || 0) * 100);
+        $("cel-wifi-prog").classList.remove("oculto");
+        $("cel-wifi-barra").style.width = `${pct}%`;
+        $("cel-wifi-estado").textContent = `Descargando en el celular: ${pct} % (${datos.enviados || ""} / ${datos.total || ""})`;
+      } else if (st === "completado") {
+        $("cel-wifi-prog").classList.remove("oculto");
+        $("cel-wifi-barra").style.width = "100%";
+        $("cel-wifi-estado").textContent = "Ya bajó a tu celular ✓ · Abre Audiolector allá › + Agregar lectura › Recientes (o Descargas).";
+      } else if (st === "error") {
+        $("cel-wifi-cargando").classList.add("oculto");
+        $("cel-wifi-listo").classList.add("oculto");
+        $("cel-wifi-error").textContent = datos.error || "No se pudo abrir la transferencia Wi-Fi.";
+        $("cel-wifi-error").classList.remove("oculto");
       }
     }
   };
@@ -1914,6 +2019,7 @@
     $("ren-ic").innerHTML = ICONS.lapiz;
     $("ren-input-limpiar").innerHTML = ICONS.equis;
     $("reg-cerrar-x").innerHTML = ICONS.equis;
+    $("cel-cerrar-x").innerHTML = ICONS.equis;
     $("drop-overlay-ic").innerHTML = ICONS.doc;
 
     // Restaurar estado plegado de la barra lateral sin parpadeo inicial
@@ -2082,10 +2188,35 @@
       copiar($("reg-texto").textContent, "Registro copiado");
     });
 
+    // Modal Llevar al celular (Wi-Fi local + Nube)
+    $("cel-cerrar").addEventListener("click", cerrarModalCelular);
+    $("cel-cerrar-x").addEventListener("click", cerrarModalCelular);
+    $("cel-volver").addEventListener("click", () => {
+      if (api && typeof api.detener_wifi_local === "function") api.detener_wifi_local();
+      $("cel-wifi").classList.add("oculto");
+      $("cel-volver").classList.add("oculto");
+      $("cel-elegir").classList.remove("oculto");
+    });
+    $("cel-op-wifi").addEventListener("click", () => {
+      if (!celularCtx) return;
+      iniciarWifiModal(celularCtx.carpeta, celularCtx.titulo);
+    });
+    $("cel-op-nube").addEventListener("click", () => {
+      if (!celularCtx) return;
+      const { carpeta, titulo } = celularCtx;
+      cerrarModalCelular();
+      llevarAlCelularNube(carpeta, titulo);
+    });
+    $("cel-wifi-copiar").addEventListener("click", () => {
+      const u = $("cel-wifi-url").textContent.trim();
+      if (u) copiar(u, "Dirección Wi-Fi copiada");
+    });
+
     // Cerrar modales al hacer clic fuera
     for (const [id, fn] of [
       ["modal-etiquetas", cerrarModalEtiquetas],
       ["modal-renombrar", cerrarModalRenombrar],
+      ["modal-celular", cerrarModalCelular],
       ["modal-confirmar", cerrarConfirmar],
       ["modal-registro", cerrarModalRegistro],
     ]) {
@@ -2108,6 +2239,7 @@
       }
       if (e.key === "Escape") {
         if (!$("modal-confirmar").classList.contains("oculto")) cerrarConfirmar();
+        else if (!$("modal-celular").classList.contains("oculto")) cerrarModalCelular();
         else if (!$("modal-etiquetas").classList.contains("oculto")) cerrarModalEtiquetas();
         else if (!$("modal-renombrar").classList.contains("oculto")) cerrarModalRenombrar();
         else if (!$("modal-registro").classList.contains("oculto")) cerrarModalRegistro();

@@ -6,11 +6,17 @@
 // "medio/<id>/audio.mp3" y este archivo se lo entrega por pedazos (como un
 // servidor de verdad), sacandolo de lo guardado en el telefono.
 //
+// Tambien recibe archivos compartidos hacia la app (share_target en Android:
+// POST ./compartir) y los deja un instante en una cache aparte para que app.js
+// los importe al abrir.
+//
 // Al cambiar cualquier archivo de la app, subir VERSION: asi el telefono se
 // baja la nueva la proxima vez que la abra con internet.
-const VERSION = 'audiolector-celular-0.1-9';
+const VERSION = 'audiolector-celular-1.0.0-6';
+const CACHE_COMPARTIDO = 'audiolector-compartido';
 const APP = ['./', 'index.html', 'estilo.css', 'zip.js', 'app.js', 'manifest.webmanifest',
-             'iconos/icono-180.png', 'iconos/icono-192.png', 'iconos/icono-512.png', 'iconos/icono-maskable-512.png'];
+             'iconos/icono-180.png', 'iconos/icono-192.png', 'iconos/icono-512.png', 'iconos/icono-maskable-512.png',
+             'fonts/newsreader-latin.woff2', 'fonts/newsreader-latin-ext.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION)
@@ -20,22 +26,52 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(ks => Promise.all(ks.filter(k => k.startsWith('audiolector-') && k !== VERSION).map(k => caches.delete(k))))
+    .then(ks => Promise.all(
+      ks.filter(k => k.startsWith('audiolector-') && k !== VERSION && k !== CACHE_COMPARTIDO)
+        .map(k => caches.delete(k))
+    ))
     .then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  const ruta = url.pathname.slice(new URL(self.registration.scope).pathname.length);
+  const base = new URL(self.registration.scope).pathname;
+  const ruta = url.pathname.startsWith(base) ? url.pathname.slice(base.length) : url.pathname.replace(/^\/+/, '');
+  if (req.method === 'POST' && ruta === 'compartir') {
+    e.respondWith(recibirCompartido(req));
+    return;
+  }
+  if (req.method !== 'GET') return;
   if (ruta.startsWith('medio/')) {
     e.respondWith(medio(req, decodeURIComponent(ruta.split('/')[1] || '')));
     return;
   }
   e.respondWith(desdeLaCopia(req));
 });
+
+async function recibirCompartido(req) {
+  try {
+    const form = await req.formData();
+    let archivo = form.get('archivo');
+    if (!(archivo instanceof Blob)) {
+      for (const v of form.values()) {
+        if (v instanceof Blob) { archivo = v; break; }
+      }
+    }
+    if (archivo instanceof Blob) {
+      const c = await caches.open(CACHE_COMPARTIDO);
+      const nombre = encodeURIComponent((archivo.name || 'lectura.zip').slice(0, 180));
+      const tipo = archivo.type || 'application/octet-stream';
+      await c.put(new Request(new URL('./_compartido', self.registration.scope)), new Response(archivo, {
+        headers: {'Content-Type': tipo, 'X-Nombre-Archivo': nombre},
+      }));
+      return Response.redirect(new URL('./?compartido=1', self.registration.scope), 303);
+    }
+  } catch (err) { /* vuelve a la app sin romper */ }
+  return Response.redirect(new URL('./', self.registration.scope), 303);
+}
 
 async function desdeLaCopia(req) {
   const c = await caches.open(VERSION);

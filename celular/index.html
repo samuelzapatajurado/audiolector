@@ -6,9 +6,9 @@
 <!-- La app no puede conectarse a ningun otro sitio: todo lo que usa viene de su propia carpeta
      o de lo que se guardo en el telefono. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; script-src 'self'; style-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
-<meta name="description" content="Escucha en el celular las lecturas que preparas con Audiolector en el computador. Funciona sin internet.">
-<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#211F1B" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Escucha en tu celular las lecturas que preparas con Audiolector en el computador. Funciona sin internet.">
+<meta name="theme-color" content="#F6F3EC" media="(prefers-color-scheme: light)" data-tema-meta="claro">
+<meta name="theme-color" content="#12110F" media="(prefers-color-scheme: dark)" data-tema-meta="oscuro">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -27,23 +27,45 @@
   <div class="desliza">
     <header class="cabeza">
       <div class="marca">
-        <img src="iconos/icono-192.png" alt="" class="logo" width="40" height="40">
+        <img src="iconos/icono-192.png" alt="" class="logo" width="42" height="42">
         <div>
           <h1 id="t-biblioteca">Mis lecturas</h1>
-          <p class="sub">Audiolector en este celular</p>
+          <p class="sub" id="sub-dispositivo">Audiolector en este celular</p>
         </div>
       </div>
-      <button class="redondo" id="b-acerca" type="button" aria-label="Acerca de Audiolector">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="0.6" class="lleno"/></svg>
-      </button>
+      <div class="cabeza-acciones vidrio-capsula">
+        <button class="redondo" id="b-tema" type="button" aria-label="Cambiar apariencia">
+          <svg class="i-tema-auto" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16" /><path d="M12 4a8 8 0 0 1 0 16z" class="lleno"/></svg>
+          <svg class="i-tema-claro" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.3M19.2 12h2.3M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
+          <svg class="i-tema-oscuro" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.8A8.4 8.4 0 0 1 9.2 3.8a8.5 8.5 0 1 0 11 11z"/></svg>
+        </button>
+        <button class="redondo" id="b-acerca" type="button" aria-label="Acerca de Audiolector">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="0.6" class="lleno"/></svg>
+        </button>
+      </div>
     </header>
 
-    <section id="instalar" class="aviso-instalar" hidden>
+    <section id="instalar" class="aviso-instalar vidrio-tarjeta" hidden>
       <p><strong>Para tenerla como app:</strong> toca
         <svg class="ico-compartir" viewBox="0 0 24 24" aria-label="Compartir"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11v8a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-8"/></svg>
         Compartir y luego <strong>Agregar a pantalla de inicio</strong>.</p>
       <p class="chico">Hazlo antes de agregar lecturas: lo que guardes aquí, en Safari, no pasa a la app.</p>
     </section>
+
+    <section id="instalar-android" class="aviso-instalar aviso-android vidrio-tarjeta" hidden>
+      <div class="aviso-android-texto">
+        <p><strong>Instala Audiolector en este celular</strong></p>
+        <p class="chico">Abre sin internet, aparece en tu pantalla de inicio y te deja compartir archivos .zip directo desde Drive.</p>
+      </div>
+      <div class="aviso-android-acciones">
+        <button class="boton primario chico-b" id="b-instalar-android" type="button">Instalar app</button>
+        <button class="redondo" id="b-cerrar-instalar-android" type="button" aria-label="Ocultar aviso">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <section id="continuar" class="reanudar vidrio-tarjeta" aria-label="Seguir escuchando" hidden></section>
 
     <label class="boton primario grande" for="elegir" id="b-agregar">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -54,15 +76,24 @@
          (2026-10-15). La app revisa por dentro que sea un paquete. -->
     <input type="file" id="elegir" class="invisible" tabindex="-1" aria-hidden="true">
 
+    <div id="busqueda-wrap" class="busqueda vidrio-capsula" hidden>
+      <svg class="ico-buscar" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.8"/><path d="M20 20l-4.2-4.2"/></svg>
+      <input type="search" id="i-buscar" placeholder="Buscar por título, voz o etiqueta…" aria-label="Buscar lecturas" autocomplete="off" enterkeyhint="search">
+      <button type="button" class="limpiar-buscar" id="b-limpiar-buscar" aria-label="Limpiar búsqueda" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
+      </button>
+    </div>
+
     <div id="filtro" class="filtro" role="toolbar" aria-label="Ver por etiqueta" hidden></div>
     <div id="lista" class="lista" aria-live="polite"></div>
+    <p id="sin-resultados" class="sin-resultados" hidden>No hay lecturas que coincidan con esa búsqueda.</p>
 
     <section id="vacia" class="vacia" hidden>
       <div class="ondas" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <h2>Todavía no hay lecturas en este celular</h2>
       <ol class="pasos">
-        <li>En el computador, abre Audiolector y, en <b>Mis lecturas</b>, toca el botón del celular de la lectura que quieras. Queda un paquete en tu Google Drive.</li>
-        <li>Aquí, toca <b>Agregar lectura</b> y búscalo en <b>Archivos › Google Drive</b> (puede salir como <b>Drive</b>), en la carpeta <b>Audiolector iPhone</b>.</li>
+        <li>En el computador, abre Audiolector y, en <b>Mis lecturas</b>, toca el botón del celular de la lectura que quieras. Queda un paquete <b>.zip</b> en tu carpeta de la nube (Google Drive, OneDrive o iCloud).</li>
+        <li id="paso-agregar-cel">Aquí, toca <b>Agregar lectura</b> y elige ese paquete desde <b>Archivos</b> o <b>Google Drive</b>. En Android, si la app está instalada, también puedes tocar <b>Compartir › Audiolector</b> directo sobre el .zip.</li>
       </ol>
     </section>
 
@@ -76,32 +107,31 @@
 <!-- ============================== Lector ============================== -->
 <main id="lector" class="pantalla" aria-label="Lector">
   <header class="barra">
-    <button class="redondo" id="b-volver" type="button" aria-label="Volver a Mis lecturas">
+    <button class="redondo vidrio-orb" id="b-volver" type="button" aria-label="Volver a Mis lecturas">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
     </button>
     <div class="titulos">
       <h1 id="l-titulo"></h1>
       <p id="l-detalle" class="sub"></p>
     </div>
-    <button class="redondo" id="b-indice" type="button" aria-label="Índice">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-    </button>
-    <button class="redondo" id="b-notas" type="button" aria-label="Notas">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.6-1 9.1-9.1a2.1 2.1 0 0 0-3-3l-9.1 9.1L4 20z"/><path d="M12.6 8.5l3 3"/></svg>
-      <b id="n-notas" class="cuenta" hidden></b>
-    </button>
-    <button class="redondo" id="b-ajustes" type="button" aria-label="Ajustes de lectura">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-12 5 12M5.6 14h6.8"/><path d="M15 18l3.2-7.6L21.4 18M15.9 15.8h4.6"/></svg>
-    </button>
+    <div class="barra-grupo vidrio-capsula">
+      <button class="redondo" id="b-indice" type="button" aria-label="Índice">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      </button>
+      <button class="redondo" id="b-notas" type="button" aria-label="Notas">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.6-1 9.1-9.1a2.1 2.1 0 0 0-3-3l-9.1 9.1L4 20z"/><path d="M12.6 8.5l3 3"/></svg>
+        <b id="n-notas" class="cuenta" hidden></b>
+      </button>
+      <button class="redondo" id="b-ajustes" type="button" aria-label="Ajustes de lectura">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-12 5 12M5.6 14h6.8"/><path d="M15 18l3.2-7.6L21.4 18M15.9 15.8h4.6"/></svg>
+      </button>
+    </div>
   </header>
 
   <div class="cuerpo">
     <section id="vista-hoja" class="vista-hoja" aria-label="Página del documento">
       <div id="hoja" class="hoja">
-        <div id="marco" class="marco">
-          <img id="pagina" alt="Página del documento" draggable="false">
-          <div id="caja" class="caja"></div>
-        </div>
+        <div id="marco" class="marco"></div>
       </div>
       <p id="hoja-nada" class="hoja-nada" hidden>Esta página no vino en el paquete.</p>
       <span id="n-pagina" class="n-pagina"></span>
@@ -123,6 +153,9 @@
 
   <footer id="mandos" class="mandos">
     <div id="aviso-audio" class="aviso-audio" role="status" hidden></div>
+    <div class="mandos-meta" id="mandos-meta" hidden>
+      <button type="button" id="badge-sueno" class="badge-sueno" aria-label="Temporizador de apagado activo"></button>
+    </div>
     <div class="linea-tiempo">
       <span id="t-va">0:00</span>
       <input type="range" id="barra" min="0" max="100" step="1" value="0" aria-label="Posición en el audio">
@@ -140,11 +173,19 @@
       <button class="salto" id="b-adelante" type="button" aria-label="Adelante 15 segundos">
         <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M23.5 9.5A10 10 0 1 0 26 16"/><path d="M23.4 3.8v5.9h-5.9"/><text x="16" y="20.6">15</text></svg>
       </button>
-      <button class="suave" id="b-ver-hoja" type="button" aria-label="Mostrar u ocultar la página" aria-pressed="true">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 15.5h6"/></svg>
+      <button class="suave" id="b-ver-hoja" type="button" aria-label="Vista: PDF y texto. Toca para cambiar" data-vista="ambos">
+        <svg class="i-vista-ambos" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="8" rx="1.8"/><path d="M5 15.5h14M5 19.5h9.5"/></svg>
+        <svg class="i-vista-hoja" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 15.5h6"/></svg>
+        <svg class="i-vista-texto" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6h15M4.5 10.5h15M4.5 15h15M4.5 19.5h10"/></svg>
       </button>
     </div>
   </footer>
+  <div id="sel-pdf-barra" class="sel-pdf-barra" role="toolbar" aria-label="Ajustar selección en el PDF" hidden>
+    <button type="button" id="b-sel-ant" aria-label="Incluir frase anterior">‹</button>
+    <span id="sel-pdf-info">1 frase</span>
+    <button type="button" id="b-sel-sig" aria-label="Incluir frase siguiente">›</button>
+    <button type="button" id="b-sel-cerrar" aria-label="Cancelar selección">×</button>
+  </div>
   <div id="barrita" class="barrita" role="toolbar" aria-label="Marcar el texto" hidden>
     <button class="color" type="button" data-color="amarillo" aria-label="Resaltar en amarillo"><i aria-hidden="true"></i></button>
     <button class="color" type="button" data-color="verde" aria-label="Resaltar en verde"><i aria-hidden="true"></i></button>
@@ -204,24 +245,58 @@
 <section id="h-ajustes" class="hojita" role="dialog" aria-modal="true" aria-labelledby="t-ajustes" hidden>
   <h2 id="t-ajustes">Lectura</h2>
   <div class="fila">
-    <span>Tamaño de la letra</span>
+    <span>Tamaño de la letra<small id="letra-valor">18 px</small></span>
     <span class="grupo">
       <button class="suave borde" id="b-letra-menos" type="button" aria-label="Letra más pequeña">A−</button>
       <button class="suave borde" id="b-letra-mas" type="button" aria-label="Letra más grande">A+</button>
     </span>
   </div>
+  <div class="bloque-ajuste" id="bloque-vista">
+    <div class="ajuste-cab"><span>Vista</span></div>
+    <div id="vista-selector" class="segmentos" role="radiogroup" aria-label="Vista de lectura">
+      <button type="button" class="seg" data-vista="ambos" aria-pressed="true">Ambos</button>
+      <button type="button" class="seg" data-vista="hoja" aria-pressed="false">Solo PDF</button>
+      <button type="button" class="seg" data-vista="texto" aria-pressed="false">Solo texto</button>
+    </div>
+  </div>
+  <div class="bloque-ajuste">
+    <div class="ajuste-cab"><span>Apariencia</span></div>
+    <div id="tema-selector" class="segmentos" role="radiogroup" aria-label="Apariencia">
+      <button type="button" class="seg" data-tema="auto" aria-pressed="true">Auto</button>
+      <button type="button" class="seg" data-tema="claro" aria-pressed="false">Claro</button>
+      <button type="button" class="seg" data-tema="oscuro" aria-pressed="false">Oscuro</button>
+    </div>
+  </div>
+  <div class="bloque-ajuste">
+    <div class="ajuste-cab">
+      <span>Temporizador de apagado</span>
+      <span id="sueno-estado" class="chico">Apagado</span>
+    </div>
+    <div id="sueno-fichas" class="fichas fichas-sueno" role="group" aria-label="Temporizador de apagado">
+      <button type="button" class="ficha elegida" data-sueno="0" aria-pressed="true">No</button>
+      <button type="button" class="ficha" data-sueno="10" aria-pressed="false">10 m</button>
+      <button type="button" class="ficha" data-sueno="15" aria-pressed="false">15 m</button>
+      <button type="button" class="ficha" data-sueno="30" aria-pressed="false">30 m</button>
+      <button type="button" class="ficha" data-sueno="45" aria-pressed="false">45 m</button>
+      <button type="button" class="ficha ficha-ancha" data-sueno="seccion" aria-pressed="false">Fin de sección</button>
+    </div>
+  </div>
+  <label class="fila" id="fila-despierta">
+    <span>Mantener pantalla encendida<small>Evita que se apague sola mientras sigues la lectura</small></span>
+    <input type="checkbox" class="interruptor" id="c-despierta" checked>
+  </label>
   <label class="fila">
     <span>Mostrar lo que se saltó<small>Citas tachadas y avisos de notas al pie, tablas y encabezados</small></span>
     <input type="checkbox" class="interruptor" id="c-saltos" checked>
   </label>
-  <p class="chico">En la página, «Página entera» y «Acercar» cambian cuánto se ve: acercada, la columna que suena llena el ancho. Tocar un renglón de la página o una frase del texto salta ahí.</p>
+  <p class="chico">En la página puedes pellizcar con dos dedos para acercar, tocar un renglón para saltar ahí, o mantener presionado sobre una frase para resaltarla o anotarla.</p>
   <button class="boton" type="button" data-cerrar>Listo</button>
 </section>
 
 <section id="h-confirmar" class="hojita" role="alertdialog" aria-modal="true" aria-labelledby="t-confirmar" hidden>
   <h2 id="t-confirmar">¿Quitar esta lectura?</h2>
   <p id="confirmar-titulo" class="fuerte"></p>
-  <p class="chico">Se borra de este celular. El paquete sigue en tu Google Drive, por si la quieres volver a agregar.</p>
+  <p class="chico">Se borra de este celular. El paquete sigue en tu nube, por si la quieres volver a agregar.</p>
   <button class="boton peligro" id="b-quitar" type="button">Quitar de este celular</button>
   <button class="boton" type="button" data-cerrar>Cancelar</button>
 </section>
@@ -242,13 +317,21 @@
   <h2 id="t-acerca">Audiolector</h2>
   <p class="chico" id="version"></p>
   <p class="fuerte">Samuel Zapata Jurado</p>
-  <p class="chico">Psicólogo clínico, Menteconciencia<br>Docente investigador, UNIMINUTO (Seccional Bello)<br>Docente e investigador, Universidad EAFIT</p>
+  <p class="chico">Corporación Universitaria Minuto de Dios – UNIMINUTO<br>Psicólogo clínico · Docente investigador</p>
   <p class="chico">Si usas esta aplicación en un trabajo, puedes citarla así:</p>
-  <p id="cita" class="cita">Zapata-Jurado, S. (2026). Audiolector: aplicación de escritorio para escuchar documentos académicos en voz alta sin salir del computador (Versión 0.1) [Software de computación]. Medellín, Colombia.</p>
+  <p id="cita" class="cita">Zapata-Jurado, S. (2026). Audiolector: aplicación de escritorio y móvil para escuchar documentos académicos en voz alta 100 % local (Versión 1.0.0) [Software de computación]. Medellín, Colombia.</p>
   <button class="boton" id="b-cita" type="button">Copiar cita</button>
-  <p class="chico">La voz es Kokoro-82M, un modelo abierto de hexgrad (licencia Apache 2.0), y el documento lo convierte MinerU, de OpenDataLab. El audio se genera en el computador; este celular solo lo reproduce.</p>
-  <h3>Si no suena</h3>
-  <p class="chico">Con la pantalla bloqueada debe seguir sonando, y se maneja desde ahí o con los audífonos. Si al volver a abrir la app no suena, ciérrala del todo (desliza hacia arriba desde abajo) y ábrela otra vez.</p>
+  <p class="chico">El audio se genera localmente en el computador con Kokoro-82M (ONNX, Apache 2.0) y análisis visual PP-DocLayoutV3 / RapidOCR (Apache 2.0, compatible opcionalmente con MinerU). Software libre bajo licencia GNU AGPL-3.0; este celular solo reproduce tus lecturas sin conexión.</p>
+  <h3>Actualizaciones y respaldo</h3>
+  <p class="chico">Para actualizar Audiolector <b>no borres el icono</b> de tu pantalla de inicio (borrar el icono borra tus lecturas en iOS). Usa el botón de abajo con internet: actualiza la app conservando todos tus libros, progreso y notas.</p>
+  <button class="boton" id="b-buscar-actualizacion" type="button">Buscar actualización</button>
+  <div class="fila-botones">
+    <button class="boton" id="b-exportar-respaldo" type="button">Guardar respaldo</button>
+    <button class="boton" id="b-restaurar-respaldo" type="button">Restaurar</button>
+  </div>
+  <input type="file" id="elegir-respaldo" class="invisible" tabindex="-1" aria-hidden="true">
+  <h3>Consejos de reproducción</h3>
+  <p class="chico">Con la pantalla bloqueada sigue sonando y se controla desde ahí o con tus audífonos. En iOS, si al volver a abrir la app no suena, ciérrala del todo (desliza hacia arriba) y ábrela otra vez.</p>
   <button class="boton" type="button" data-cerrar>Listo</button>
 </section>
 
@@ -256,8 +339,13 @@
   <h2 id="t-cargando">Guardando la lectura</h2>
   <p id="cargando-titulo" class="fuerte"></p>
   <div class="avance"><i id="cargando-barra"></i></div>
-  <p class="chico">Se copia al celular para oírla sin internet.</p>
+  <p id="cargando-estado" class="chico">Se copia al celular para oírla sin internet.</p>
 </section>
+
+<div id="aviso-actualizacion" class="aviso-act vidrio-capsula" role="status" hidden>
+  <span>Hay una versión nueva · tus lecturas se conservan</span>
+  <button type="button" class="boton primario chico-b" id="b-actualizar-app">Actualizar</button>
+</div>
 
 <div id="toast" class="toast" role="status" hidden></div>
 

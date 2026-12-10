@@ -2,19 +2,58 @@
   "id": "./",
   "name": "Audiolector",
   "short_name": "Audiolector",
-  "description": "Escucha en el celular las lecturas que preparas con Audiolector en el computador. Funciona sin internet.",
+  "description": "Escucha en tu celular las lecturas que preparas con Audiolector en el computador. Funciona sin internet.",
   "lang": "es",
   "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
   "background_color": "#F6F3EC",
-  "theme_color": "#FFFFFF",
+  "theme_color": "#F6F3EC",
   "categories": ["education", "books"],
   "icons": [
     {"src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
     {"src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
     {"src": "iconos/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {
+      "name": "Seguir última lectura",
+      "short_name": "Seguir",
+      "description": "Retoma la última lectura donde la dejaste",
+      "url": "./?accion=continuar",
+      "icons": [{"src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png"}]
+    },
+    {
+      "name": "Agregar lectura",
+      "short_name": "Agregar",
+      "description": "Importa un paquete .zip o archivo de notas",
+      "url": "./?accion=agregar",
+      "icons": [{"src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png"}]
+    }
+  ],
+  "share_target": {
+    "action": "./compartir",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "archivo",
+          "accept": [".zip", "application/zip", "application/x-zip-compressed", ".json", "application/json", "application/octet-stream"]
+        }
+      ]
+    }
+  },
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "application/zip": [".zip"],
+        "application/json": [".json"]
+      }
+    }
   ]
 }

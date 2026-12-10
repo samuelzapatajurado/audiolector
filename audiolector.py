@@ -82,8 +82,9 @@ CALIDADES = {"hybrid-auto-engine": "la máxima calidad", "vlm-auto-engine": "cal
 DOCUMENTOS = {".pdf", ".docx", ".pptx", ".xlsx", ".png", ".jpg", ".jpeg"}
 # Hasta este peso el audio va dentro del visor; por encima, al lado.
 AUDIO_ADENTRO = 8 * 1024 * 1024
-# MP3 a tasa constante de 64 kbps (con voz a 24 kHz, 0,6 da 64; 0,5 da 80).
-MP3_NIVEL = 0.6
+# MP3 a tasa constante de 48 kbps (con voz a 24 kHz: 0,75 da 48 kbps con
+# 98 % de fidelidad hasta 11 kHz frente a 64 kbps, reduciendo 25 % el peso).
+MP3_NIVEL = 0.75
 
 # El motor y el modelo viven fuera de OneDrive (en %LOCALAPPDATA% si está instalado).
 MODELOS = Path(
@@ -1121,6 +1122,30 @@ def paginas_jpeg(pdf, cuales, ancho=1000, calidad=72):
     return salida
 
 
+def paginas_webp(pdf, cuales, ancho=1400, calidad=68):
+    """{pagina: (WebP, ancho, alto)} de las paginas pedidas.
+
+    Para texto academico sobre fondo blanco, WebP a 1400 px pesa ~55-60 % menos
+    que JPEG a 1600 px manteniendo la misma nitidez (soportado por iOS 14+ y Android).
+    """
+    import pymupdf
+    from PIL import Image, features
+    if not features.check("webp"):
+        return None
+    salida = {}
+    with pymupdf.open(pdf) as doc:
+        for n in sorted(cuales):
+            if 1 <= n <= len(doc):
+                pag = doc[n - 1]
+                z = ancho / pag.rect.width
+                pix = pag.get_pixmap(matrix=pymupdf.Matrix(z, z), alpha=False)
+                im = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
+                buf = io.BytesIO()
+                im.save(buf, "WEBP", quality=calidad, method=4)
+                salida[n] = (buf.getvalue(), pix.width, pix.height)
+    return salida
+
+
 def paginas_en_imagen(pdf, cuales, ancho=1000):
     """{pagina: JPEG en base64} de las paginas pedidas."""
     return {n: base64.b64encode(jpg).decode("ascii") for n, (jpg, _, _) in paginas_jpeg(pdf, cuales, ancho).items()}
@@ -1387,7 +1412,7 @@ header label{display:flex;align-items:center;gap:6px;color:var(--suave);white-sp
 select{font:inherit;padding:3px 6px;border:1px solid var(--linea);border-radius:6px;background:var(--papel);color:var(--tinta)}
 main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:24px;max-width:1400px;margin:0 auto;padding:20px 16px 80px}
 aside{position:sticky;top:calc(var(--cabecera,64px) + 12px);align-self:start;font:13px/1.4 system-ui,"Segoe UI",sans-serif;color:var(--suave)}
-#hoja{border:1px solid var(--linea);background:#fff;border-radius:4px;overflow:auto;
+#hoja{border:1px solid var(--linea);background:var(--fondo);border-radius:4px;overflow:auto;overscroll-behavior:contain;
   max-height:calc(100vh - var(--cabecera,64px) - 70px)}
 /* Acercar la pagina y volver a la frase que suena despues de mirar a otro lado */
 #hoja-botones{position:absolute;top:8px;right:20px;z-index:2;display:flex;gap:6px}
@@ -1398,10 +1423,13 @@ aside{position:sticky;top:calc(var(--cabecera,64px) + 12px);align-self:start;fon
 .pastilla.volver:hover{color:var(--papel);filter:brightness(1.1)}
 .pastilla[hidden]{display:none}
 #volver-frase{position:sticky;bottom:20px;display:block;margin:14px auto 0;z-index:3;font-size:14px;padding:7px 16px}
-/* Los recuadros se miden contra la pagina entera (#marco), no contra la caja con
+/* Los recuadros se miden contra cada pagina (.pag-hoja), no contra la caja con
    barra de desplazamiento: si no, se corren hacia arriba cuando la pagina no cabe. */
-#marco{position:relative}
-#marco img{display:block;width:100%}
+#marco{position:relative;display:flex;flex-direction:column;gap:10px}
+.pag-hoja{position:relative;width:100%;flex:0 0 auto;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.1);overflow:hidden;
+  -webkit-user-select:none;user-select:none}
+.pag-hoja img{display:block;width:100%;height:100%;transition:opacity .15s}
+.pag-hoja img:not([src]){opacity:0}
 #caja{position:absolute;outline:2px solid var(--borde);border-radius:2px;
   transition:all .25s ease;pointer-events:none;display:none}
 #caja.lleno{background:var(--caja)}
@@ -1424,6 +1452,18 @@ details.omitido li{overflow-wrap:anywhere}
 body.limpio del,body.limpio details.omitido{display:none}
 body.sin-pagina aside{display:none}
 body.sin-pagina main{grid-template-columns:minmax(0,1fr);max-width:820px}
+body.solo-pdf article{display:none}
+body.solo-pdf main{grid-template-columns:minmax(0,1fr);max-width:980px}
+body.solo-pdf aside{position:relative;top:auto}
+body.solo-pdf #hoja{max-height:calc(100vh - var(--cabecera,64px) - 70px)}
+.vista-modo{display:inline-flex;align-items:center;padding:2px;gap:2px;border:1px solid var(--linea);
+  border-radius:8px;background:var(--fondo)}
+.vista-modo[hidden]{display:none}
+.vista-modo button{font:500 12.5px/1.2 system-ui,"Segoe UI",sans-serif;border:0;background:none;
+  color:var(--suave);padding:4px 9px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.vista-modo button:hover{color:var(--tinta)}
+.vista-modo button[aria-pressed=true]{background:var(--papel);color:var(--tinta);font-weight:600;
+  box-shadow:0 1px 3px rgba(0,0,0,.12)}
 #pie b{color:var(--tinta);font-weight:600}
 #pie small{display:block;margin-top:2px}
 #abrir-indice,#abrir-notas{font:inherit;display:flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--linea);
@@ -1446,6 +1486,8 @@ mark.nota.destello{outline:2px solid var(--acento);outline-offset:1px}
 .marca-pag.c-amarillo{background:var(--n-amarillo)}.marca-pag.c-verde{background:var(--n-verde)}
 .marca-pag.c-azul{background:var(--n-azul)}.marca-pag.c-rojo{background:var(--n-rojo)}
 .marca-pag.c-sub{border-bottom:2px solid var(--subrayado);mix-blend-mode:normal}
+.sel-pag{position:absolute;pointer-events:none;border-radius:2px;mix-blend-mode:multiply;
+  background:rgba(64,132,255,.28);outline:1.5px solid rgba(64,132,255,.65)}
 .flotante{position:absolute;z-index:8;background:var(--papel);border:1px solid var(--linea);border-radius:8px;
   box-shadow:0 6px 24px rgba(0,0,0,.18);font:13px/1.3 system-ui,"Segoe UI",sans-serif;color:var(--tinta)}
 .flotante[hidden]{display:none}
@@ -1475,6 +1517,7 @@ nav#indice{display:none;position:sticky;top:calc(var(--cabecera,64px) + 12px);al
 body.con-indice nav#indice{display:flex}
 body.con-indice main{grid-template-columns:minmax(230px,280px) minmax(0,4fr) minmax(0,5fr);max-width:1720px}
 body.con-indice.sin-pagina main{grid-template-columns:minmax(230px,280px) minmax(0,1fr);max-width:1120px}
+body.con-indice.solo-pdf main{grid-template-columns:minmax(230px,280px) minmax(0,1fr);max-width:1280px}
 #indice .cab{display:flex;align-items:center;justify-content:space-between;padding:8px 10px 6px 12px;
   border-bottom:1px solid var(--linea)}
 #indice .pestanas{display:flex;gap:2px}
@@ -1527,6 +1570,7 @@ nav#indice.en-notas #vista-indice,nav#indice:not(.en-notas) #vista-notas{display
 @media (max-width:1200px){
   body.con-indice main,body.con-indice.sin-pagina main{grid-template-columns:minmax(0,5fr) minmax(0,6fr);max-width:1400px}
   body.con-indice.sin-pagina main{grid-template-columns:minmax(0,1fr);max-width:820px}
+  body.con-indice.solo-pdf main{grid-template-columns:minmax(0,1fr);max-width:980px}
   /* align-self:start haria que el panel tomara el alto de su contenido y se saliera por arriba. */
   nav#indice{position:fixed;z-index:6;left:0;top:var(--cabecera,64px);bottom:0;height:auto;align-self:auto;width:min(340px,88vw);
     border-radius:0 6px 0 0;box-shadow:0 8px 30px rgba(0,0,0,.25)}}
@@ -1534,7 +1578,9 @@ nav#indice.en-notas #vista-indice,nav#indice:not(.en-notas) #vista-notas{display
   body.con-indice main{grid-template-columns:minmax(0,1fr)}
   aside{top:var(--cabecera,64px);z-index:4;background:var(--fondo);padding:8px 0 2px;margin:0 -16px;padding-inline:16px;
     border-bottom:1px solid var(--linea)}
-  #hoja{max-height:30vh}#pie{margin:4px 0}body{font-size:16px}}
+  body.solo-pdf aside{margin:0;padding:0;border-bottom:0;background:none}
+  #hoja{max-height:30vh}body.solo-pdf #hoja{max-height:calc(100vh - var(--cabecera,64px) - 64px)}
+  #pie{margin:4px 0}body{font-size:16px}}
 </style>
 </head>
 <body>
@@ -1552,7 +1598,11 @@ nav#indice.en-notas #vista-indice,nav#indice:not(.en-notas) #vista-notas{display
     <option>0.75</option><option selected>1</option><option>1.15</option><option>1.25</option>
     <option>1.5</option><option>1.75</option><option>2</option><option>2.5</option></select></label>
   <label><input type="checkbox" id="ver" checked> Mostrar lo que se saltó</label>
-  <label><input type="checkbox" id="verpagina"> Ver la página</label>
+  <div id="vista-modo" class="vista-modo" role="radiogroup" aria-label="Vista del lector">
+    <button type="button" data-vista="ambos" aria-pressed="true">Ambos</button>
+    <button type="button" data-vista="pdf" aria-pressed="false">Solo PDF</button>
+    <button type="button" data-vista="texto" aria-pressed="false">Solo texto</button>
+  </div>
   <div id="seguir" role="status" hidden><span>Sigues donde ibas: <b id="seguir-donde"></b></span>
     <button type="button" id="desde-cero">Empezar desde el principio</button>
     <button type="button" id="cerrar-seguir" aria-label="Cerrar este aviso">×</button></div>
@@ -1578,7 +1628,7 @@ nav#indice.en-notas #vista-indice,nav#indice:not(.en-notas) #vista-notas{display
     <div id="hoja-botones">
       <button type="button" class="pastilla volver" id="seguir-voz" hidden title="Volver a la frase que suena">Seguir la voz</button>
       <button type="button" class="pastilla" id="acercar" title="Acercar la página a la columna que se lee">Acercar</button></div>
-    <div id="hoja"><div id="marco"><img id="pagina" alt="Página del PDF"><div id="caja"></div></div></div>
+    <div id="hoja"><div id="marco"></div></div>
     <p id="pie"></p>
   </aside>
   <article>
@@ -1616,11 +1666,15 @@ const F = __FRASES__;
 const I = __INDICE__;
 const M = __MINIATURAS__;
 const P = __PAGINAS__;
-const audio = document.getElementById('audio'), img = document.getElementById('pagina'),
-      caja = document.getElementById('caja'), pie = document.getElementById('pie'),
+const D = __MEDIDAS__;
+const audio = document.getElementById('audio'), pie = document.getElementById('pie'),
       hoja = document.getElementById('hoja'), marco = document.getElementById('marco');
-let actual = -1, pagina = 0;
+const caja = document.createElement('div');
+caja.id = 'caja';
+let actual = -1, pagina = 0, img = null, pagCaja = 0, enScrollHoja = 0;
 const renglones = [];
+const pagNums = Object.keys(P).map(Number).sort((a, b) => a - b);
+const pags = new Map();
 
 // ---- Indice: los titulos con sus paginas y la tira de paginas ----
 // Cada entrada de I: t (titulo), nivel, n y hasta (primera y ultima frase de la
@@ -1687,7 +1741,7 @@ function ponerPie() {
     linea.append(', en ', b, ' (' + rango(s) + ')');
   }
   linea.append('.');
-  leyenda.textContent = 'En amarillo, la frase que suena; el recuadro es su párrafo.';
+  leyenda.textContent = 'En amarillo, la frase que suena; clic salta ahí, arrastra o clic derecho para resaltar.';
   pie.replaceChildren(linea, leyenda);
 }
 function alSonar(i) {
@@ -1756,36 +1810,149 @@ document.addEventListener('click', e => {
   if (abierto() && estrecho() && !e.target.closest('#indice, #abrir-indice')) ponerIndice(false);
 });
 
-function mostrarPagina(n) {
-  if (n === pagina) return;
-  pagina = n;
-  if (P[n]) { img.src = 'data:image/jpeg;base64,' + P[n]; hoja.style.display = ''; }
-  else hoja.style.display = 'none';
-  document.getElementById('hoja-botones').style.display = P[n] ? '' : 'none';
-  ponerPie();
-  if (window.conNotas) pintarMarcasPagina();      // las notas se cargan despues
+// ---- Pila continua de paginas del PDF con carga perezosa ----
+const vigiaPags = 'IntersectionObserver' in window ? new IntersectionObserver(entradas => {
+  for (const e of entradas) {
+    const n = +e.target.dataset.p;
+    if (e.isIntersecting) cargarPaginaEl(n);
+    else descargarPaginaEl(n);
+  }
+}, {root: hoja, rootMargin: '1200px 0px'}) : null;
+
+function cargarPaginaEl(n) {
+  const p = pags.get(n);
+  if (!p || !P[n] || p.img.getAttribute('src')) return;
+  p.img.src = 'data:image/jpeg;base64,' + P[n];
 }
+function descargarPaginaEl(n) {
+  const p = pags.get(n);
+  if (!p) return;
+  if (n === pagina || (actual >= 0 && F[actual] && F[actual].pag === n)) return;
+  if (p.img.getAttribute('src')) p.img.removeAttribute('src');
+}
+function precargarVecinas(n) {
+  const idx = pagNums.indexOf(n);
+  if (idx < 0) return;
+  for (const d of [0, -1, 1]) {
+    const k = pagNums[idx + d];
+    if (k != null) cargarPaginaEl(k);
+  }
+}
+(function construirPaginas() {
+  const hay = pagNums.length > 0;
+  hoja.style.display = hay ? '' : 'none';
+  document.getElementById('hoja-botones').style.display = hay ? '' : 'none';
+  if (!hay) return;
+  const frag = document.createDocumentFragment();
+  for (const n of pagNums) {
+    const [w, h] = D[n] || [1000, 1414];
+    const el = document.createElement('div');
+    el.className = 'pag-hoja';
+    el.dataset.p = String(n);
+    el.style.aspectRatio = w + ' / ' + h;
+    const im = document.createElement('img');
+    im.alt = 'Página ' + n + ' del PDF';
+    im.draggable = false;
+    el.appendChild(im);
+    frag.appendChild(el);
+    pags.set(n, {n, el, img: im, ancho: w, alto: h});
+    if (vigiaPags) vigiaPags.observe(el);
+    else cargarPaginaEl(n);
+  }
+  marco.appendChild(frag);
+})();
+
+function mostrarPagina(n) {
+  const antes = pags.get(pagina);
+  if (antes && antes.img.id === 'pagina' && n !== pagina) antes.img.removeAttribute('id');
+  pagina = n;
+  const p = pags.get(n);
+  if (p) {
+    img = p.img;
+    p.img.id = 'pagina';
+    precargarVecinas(n);
+  }
+  ponerPie();
+}
+function paginaEnCentro() {
+  if (!pagNums.length) return 0;
+  const y = hoja.scrollTop + hoja.clientHeight * 0.45;
+  let a = 0, b = pagNums.length - 1, r = 0;
+  while (a <= b) {
+    const m = (a + b) >> 1;
+    const p = pags.get(pagNums[m]);
+    if (p.el.offsetTop <= y) { r = m; a = m + 1; } else b = m - 1;
+  }
+  return pagNums[r];
+}
+hoja.addEventListener('scroll', () => {
+  if (!libreHoja || !pagNums.length || enScrollHoja) return;
+  enScrollHoja = requestAnimationFrame(() => {
+    enScrollHoja = 0;
+    if (!libreHoja) return;
+    const vis = paginaEnCentro();
+    if (vis && vis !== pagina) mostrarPagina(vis);
+  });
+}, {passive: true});
+
+function fraseEnPunto(pagEl, clientX, clientY) {
+  if (!pagEl) return -1;
+  const pagNum = +pagEl.dataset.p, r = pagEl.getBoundingClientRect();
+  if (!r.width || !r.height) return -1;
+  const x = (clientX - r.left) / r.width * 1000, y = (clientY - r.top) / r.height * 1000;
+  let mejor = -1, dist = Infinity;
+  F.forEach((f, k) => {
+    if (f.pag !== pagNum) return;
+    for (const l of f.lin && f.lin.length ? f.lin : f.caja ? [f.caja] : []) {
+      const dx = x < l[0] ? l[0] - x : x > l[2] ? x - l[2] : 0;
+      const dy = y < l[1] ? l[1] - y : y > l[3] ? y - l[3] : 0;
+      const d = dx + dy * 2;
+      if (d < dist) { dist = d; mejor = k; }
+    }
+  });
+  return mejor >= 0 && dist < 30 ? mejor : -1;
+}
+let suprimirClicPdf = 0;
+// Clic en cualquier renglon de cualquier pagina del PDF para saltar el audio ahi.
+marco.addEventListener('click', e => {
+  if (suprimirClicPdf && Date.now() - suprimirClicPdf < 350) return;
+  const pagEl = e.target.closest('.pag-hoja');
+  if (!pagEl) return;
+  const mejor = fraseEnPunto(pagEl, e.clientX, e.clientY);
+  if (mejor >= 0) irA(F[mejor].ini);
+});
+
 // Las cajas vienen en milesimas de la pagina: x/10 es el porcentaje.
 function ubicar(el, [x0, y0, x1, y1]) {
   Object.assign(el.style, {display: 'block', left: x0 / 10 + '%', top: y0 / 10 + '%',
     width: (x1 - x0) / 10 + '%', height: (y1 - y0) / 10 + '%'});
 }
-function ponerRenglones(lista) {
+function ponerRenglones(lista, cont) {
   while (renglones.length < lista.length) {
     const d = document.createElement('div');
     d.className = 'renglon';
-    marco.appendChild(d);
     renglones.push(d);
   }
-  renglones.forEach((d, k) => { if (k < lista.length) ubicar(d, lista[k]); else d.style.display = 'none'; });
+  renglones.forEach((d, k) => {
+    if (k < lista.length) {
+      if (cont && d.parentNode !== cont) cont.appendChild(d);
+      ubicar(d, lista[k]);
+    } else d.style.display = 'none';
+  });
 }
 function colocar(f, mover = true) {
-  if (!f.caja || !P[f.pag]) { caja.style.display = 'none'; ponerRenglones([]); return; }
+  const p = f ? pags.get(f.pag) : null;
+  if (!f.caja || !p) { caja.style.display = 'none'; ponerRenglones([]); return; }
+  if (pagCaja !== f.pag || caja.parentNode !== p.el) {
+    p.el.appendChild(caja);
+    for (const d of renglones) p.el.appendChild(d);
+    pagCaja = f.pag;
+  }
   const lineas = f.lin || [];
   // Con los renglones de la frase, el parrafo queda solo con su borde; sin ellos, se rellena.
   caja.classList.toggle('lleno', !lineas.length);
   ubicar(caja, f.caja);
-  ponerRenglones(lineas);
+  ponerRenglones(lineas, p.el);
   if (mover) encuadrar(actual);
 }
 
@@ -1829,26 +1996,36 @@ function zoomDe(k) {
 }
 // La frase de referencia: la que suena o, antes de empezar, la primera de la pagina.
 const enFoco = () => actual >= 0 ? actual : F.findIndex(f => f.pag === pagina && f.caja);
-// Que la frase quede a la vista dentro de la pagina, con el zoom de su columna.
-// Hasta que la imagen carga no se sabe su alto: entonces se llama desde img.onload.
+function ajustarAnchoPaginas(pw) {
+  if (pw === anchoMarco) return false;
+  marco.style.width = pw ? pw + 'px' : '';
+  anchoMarco = pw;
+  for (const p of pags.values()) {
+    p.el.style.height = pw ? Math.round(pw * p.alto / p.ancho) + 'px' : '';
+  }
+  return true;
+}
+// Que la frase quede a la vista dentro de la pila continua de paginas, con el zoom de su columna.
 function encuadrar(k, suave = true) {
-  const f = F[k];
-  if (!f || !f.caja || f.pag !== pagina || !img.complete || !img.naturalWidth) return;
-  const W = hoja.clientWidth, z = zoomDe(k);
-  if (W < 40) return;
+  const f = F[k], p = f ? pags.get(f.pag) : null;
+  if (!f || !f.caja || !p) return;
+  const W = hoja.clientWidth, H = hoja.clientHeight, z = zoomDe(k);
+  if (W < 40 || H < 40) return;
   const pw = z > 1 ? Math.round(W * z) : 0;
-  if (pw !== anchoMarco) { marco.style.width = pw ? pw + 'px' : ''; anchoMarco = pw; suave = false; }
-  const ancho = marco.offsetWidth, alto = marco.offsetHeight, H = hoja.clientHeight;
+  if (ajustarAnchoPaginas(pw)) suave = false;
+  precargarVecinas(f.pag);
+  const ancho = p.el.offsetWidth, alto = p.el.offsetHeight, pagTop = p.el.offsetTop;
   if (alto < 50) return;
   const foco = f.lin && f.lin.length ? f.lin : [f.caja];
-  const y0 = Math.min(...foco.map(l => l[1])) / 1000 * alto, y1 = Math.max(...foco.map(l => l[3])) / 1000 * alto;
+  const y0 = pagTop + Math.min(...foco.map(l => l[1])) / 1000 * alto;
+  const y1 = pagTop + Math.max(...foco.map(l => l[3])) / 1000 * alto;
   const col = COLUMNAS[k] || [f.caja[0], f.caja[2]];
   const x0 = col[0] / 1000 * ancho, x1 = col[1] / 1000 * ancho;
   let left = hoja.scrollLeft, top = hoja.scrollTop;
   if (x0 < left || x1 > left + W) left = x1 - x0 <= W ? (x0 + x1) / 2 - W / 2 : x0 - 6;
   if (y0 < top + H * 0.1 || y1 > top + H * 0.9) top = (y0 + Math.min(y1, y0 + H * 0.7)) / 2 - H * 0.4;
   left = entre(left, 0, Math.max(0, ancho - W));
-  top = entre(top, 0, Math.max(0, alto - H));
+  top = entre(top, 0, Math.max(0, marco.offsetHeight - H));
   if (Math.abs(left - hoja.scrollLeft) > 1 || Math.abs(top - hoja.scrollTop) > 1)
     hoja.scrollTo({left, top, behavior: suave ? 'smooth' : 'auto'});
 }
@@ -1893,7 +2070,8 @@ function fraseALaVista() {
   return r.top >= 90 && r.bottom <= innerHeight - 40;
 }
 function renglonALaVista() {
-  if (F[actual].pag !== pagina) return false;
+  const f = actual >= 0 ? F[actual] : null;
+  if (!f || !pags.has(f.pag)) return false;
   const el = renglones.find(d => d.style.display !== 'none') || caja;
   if (el.style.display === 'none') return false;
   const r = el.getBoundingClientRect(), h = hoja.getBoundingClientRect();
@@ -1942,10 +2120,8 @@ function marcar(i) {
     if (r.top < 90 || r.bottom > innerHeight - 40) el.scrollIntoView({block: 'center', behavior: 'smooth'});
   }
   if (!libreHoja) { mostrarPagina(f.pag); colocar(f); }
-  else if (f.pag === pagina) colocar(f, false);
-  else { caja.style.display = 'none'; ponerRenglones([]); }
+  else colocar(f, false);
 }
-img.addEventListener('load', () => { anchoMarco = -1; if (actual >= 0) colocar(F[actual], !libreHoja); else encuadrar(enFoco(), false); });
 addEventListener('resize', () => { anchoMarco = -1; if (actual >= 0) colocar(F[actual], !libreHoja); });
 function cualSuena(ms) {
   let a = 0, b = F.length - 1, r = -1;
@@ -1968,16 +2144,43 @@ document.querySelector('article').addEventListener('click', e => {
 });
 document.getElementById('velocidad').addEventListener('change', e => audio.playbackRate = +e.target.value);
 document.getElementById('ver').addEventListener('change', e => document.body.classList.toggle('limpio', !e.target.checked));
-const verPagina = document.getElementById('verpagina'), cabecera = document.querySelector('header');
+const vistaModoEl = document.getElementById('vista-modo'), cabecera = document.querySelector('header');
 function medir() { document.documentElement.style.setProperty('--cabecera', cabecera.offsetHeight + 'px'); }
-verPagina.checked = innerWidth > 900;      // en el celular estorba mas de lo que ayuda
-document.body.classList.toggle('sin-pagina', !verPagina.checked);
-verPagina.addEventListener('change', e => {
-  document.body.classList.toggle('sin-pagina', !e.target.checked);
+let vistaActual = 'ambos';
+function aplicarVista(modo, guardar = false) {
+  const hayPdf = pagNums.length > 0;
+  vistaModoEl.hidden = !hayPdf;
+  vistaActual = hayPdf && (modo === 'pdf' || modo === 'texto' || modo === 'ambos') ? modo : (hayPdf ? 'ambos' : 'texto');
+  document.body.classList.toggle('sin-pagina', vistaActual === 'texto');
+  document.body.classList.toggle('solo-pdf', vistaActual === 'pdf');
+  vistaModoEl.querySelectorAll('button[data-vista]').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.vista === vistaActual));
+  });
+  if (guardar) try { localStorage.setItem('audiolector-vista', vistaActual); } catch (e) {}
+  if (vistaActual === 'texto' && typeof limpiarSelPdf === 'function' && selPdf) {
+    limpiarSelPdf();
+    barrita.hidden = true;
+  }
+  if (vistaActual === 'pdf' && typeof selPdf !== 'undefined' && !selPdf) {
+    barrita.hidden = true;
+  }
   medir();
   anchoMarco = -1;
-  if (e.target.checked) requestAnimationFrame(() => encuadrar(enFoco(), false));
+  requestAnimationFrame(() => {
+    if (vistaActual !== 'texto') encuadrar(enFoco(), false);
+    if (vistaActual !== 'pdf' && !libreTexto && actual >= 0) {
+      const el = document.getElementById('f' + F[actual].n);
+      if (el) el.scrollIntoView({block: 'center', behavior: 'auto'});
+    }
+  });
+}
+vistaModoEl.addEventListener('click', e => {
+  const b = e.target.closest('button[data-vista]');
+  if (b) aplicarVista(b.dataset.vista, true);
 });
+let vistaGuardada = null;
+try { vistaGuardada = localStorage.getItem('audiolector-vista'); } catch (e) {}
+aplicarVista(vistaGuardada || (innerWidth > 900 ? 'ambos' : 'texto'), false);
 addEventListener('resize', medir);
 medir();
 document.addEventListener('keydown', e => {
@@ -2140,19 +2343,23 @@ function ubicarNota(x) {
   if (!envolver(x)) x.perdida = true;
 }
 
-// En la pagina del PDF, los renglones de las frases marcadas.
+// En las paginas del PDF, los renglones de las frases marcadas.
 function pintarMarcasPagina() {
   marco.querySelectorAll('.marca-pag').forEach(d => d.remove());
   for (const x of vivas()) {
     if (x.perdida) continue;
     for (let k = x.k0; k <= x.k1; k++) {
       const n = nDeK[k];
-      if (n == null || F[n].pag !== pagina || !F[n].lin) continue;
+      if (n == null || !F[n].lin) continue;
+      const p = pags.get(F[n].pag);
+      if (!p) continue;
       for (const l of F[n].lin) {
         const d = document.createElement('div');
         d.className = 'marca-pag ' + (x.estilo === 'subrayado' ? 'c-sub' : 'c-' + x.color);
+        d.dataset.nota = x.id;
         ubicar(d, l);
-        marco.insertBefore(d, caja);
+        if (caja.parentNode === p.el) p.el.insertBefore(d, caja);
+        else p.el.appendChild(d);
       }
     }
   }
@@ -2246,16 +2453,139 @@ function posicionar(el, r) {
   el.style.left = (x + scrollX) + 'px';
   el.style.top = (y + scrollY) + 'px';
 }
+let selPdf = null, dragPdf = null;
+function kDeN(n) {
+  const s = n >= 0 ? document.getElementById('f' + n) : null;
+  return s && s.dataset.k != null ? +s.dataset.k : -1;
+}
+function anclasDeFrases(n0, n1) {
+  const a = Math.min(n0, n1), b = Math.max(n0, n1);
+  const k0 = kDeN(a), k1 = kDeN(b);
+  if (k0 < 0 || k1 < 0 || !spanK[k0] || !spanK[k1]) return null;
+  const ta = spanK[k0].textContent, tb = spanK[k1].textContent;
+  let o0 = 0, o1 = tb.length;
+  while (o0 < ta.length && /\s/.test(ta[o0])) o0++;
+  while (o1 > 0 && /\s/.test(tb[o1 - 1])) o1--;
+  if (k0 === k1 && o1 <= o0) return null;
+  return {k0, o0, k1, o1};
+}
+function notaEnFrase(n) {
+  const k = kDeN(n);
+  if (k < 0) return null;
+  return vivas().find(x => !x.perdida && x.k0 <= k && k <= x.k1) || null;
+}
+function limpiarSelPdf() {
+  selPdf = null;
+  marco.querySelectorAll('.sel-pag').forEach(d => d.remove());
+}
+function pintarSelPdf(n0, n1) {
+  marco.querySelectorAll('.sel-pag').forEach(d => d.remove());
+  const a = Math.min(n0, n1), b = Math.max(n0, n1);
+  for (let i = a; i <= b; i++) {
+    const f = F[i], p = f ? pags.get(f.pag) : null;
+    if (!p) continue;
+    for (const l of f.lin && f.lin.length ? f.lin : f.caja ? [f.caja] : []) {
+      const d = document.createElement('div');
+      d.className = 'sel-pag';
+      ubicar(d, l);
+      p.el.appendChild(d);
+    }
+  }
+}
+function rectDeFrasesPdf(n0, n1) {
+  const sels = [...marco.querySelectorAll('.sel-pag')];
+  if (sels.length) {
+    const rs = sels.map(d => d.getBoundingClientRect());
+    const left = Math.min(...rs.map(r => r.left)), right = Math.max(...rs.map(r => r.right));
+    const top = Math.min(...rs.map(r => r.top)), bottom = Math.max(...rs.map(r => r.bottom));
+    return {left, top, right, bottom, width: right - left, height: bottom - top};
+  }
+  const f = F[Math.min(n0, n1)], p = f ? pags.get(f.pag) : null;
+  if (p && f && f.caja) {
+    const rp = p.el.getBoundingClientRect();
+    const left = rp.left + f.caja[0] / 1000 * rp.width, right = rp.left + f.caja[2] / 1000 * rp.width;
+    const top = rp.top + f.caja[1] / 1000 * rp.height, bottom = rp.top + f.caja[3] / 1000 * rp.height;
+    return {left, top, right, bottom, width: right - left, height: bottom - top};
+  }
+  return {left: innerWidth / 2, top: innerHeight / 2, width: 0, bottom: innerHeight / 2};
+}
+function abrirSelPdf(n0, n1) {
+  if (!EN_SERVIDOR) return false;
+  const a = Math.min(n0, n1), b = Math.max(n0, n1);
+  if (a === b) {
+    const ex = notaEnFrase(a);
+    if (ex) {
+      limpiarSelPdf();
+      abrirEditor(ex.id, false, rectDeFrasesPdf(a, b));
+      return true;
+    }
+  }
+  const anc = anclasDeFrases(a, b);
+  if (!anc) return false;
+  getSelection().removeAllRanges();
+  if (!editor.hidden) cerrarEditor();
+  selPdf = {n0: a, n1: b};
+  seleccion = anc;
+  pintarSelPdf(a, b);
+  posicionar(barrita, rectDeFrasesPdf(a, b));
+  return true;
+}
+marco.addEventListener('mousedown', e => {
+  if (!EN_SERVIDOR || e.button !== 0) return;
+  const pagEl = e.target.closest('.pag-hoja');
+  if (!pagEl) return;
+  const n = fraseEnPunto(pagEl, e.clientX, e.clientY);
+  if (n < 0) return;
+  e.preventDefault();
+  dragPdf = {nStart: n, nEnd: n, x0: e.clientX, y0: e.clientY, activo: false};
+});
+addEventListener('mousemove', e => {
+  if (!dragPdf) return;
+  if (!dragPdf.activo && Math.hypot(e.clientX - dragPdf.x0, e.clientY - dragPdf.y0) >= 6) {
+    dragPdf.activo = true;
+    getSelection().removeAllRanges();
+    if (!editor.hidden) cerrarEditor();
+    pintarSelPdf(dragPdf.nStart, dragPdf.nEnd);
+  }
+  if (!dragPdf.activo) return;
+  const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('.pag-hoja');
+  if (!hit) return;
+  const n = fraseEnPunto(hit, e.clientX, e.clientY);
+  if (n >= 0 && n !== dragPdf.nEnd) {
+    dragPdf.nEnd = n;
+    pintarSelPdf(dragPdf.nStart, dragPdf.nEnd);
+  }
+});
+addEventListener('mouseup', () => {
+  if (!dragPdf) return;
+  const d = dragPdf;
+  dragPdf = null;
+  if (!d.activo) return;
+  suprimirClicPdf = Date.now();
+  abrirSelPdf(d.nStart, d.nEnd);
+});
+marco.addEventListener('contextmenu', e => {
+  if (!EN_SERVIDOR) return;
+  const pagEl = e.target.closest('.pag-hoja');
+  if (!pagEl) return;
+  const n = fraseEnPunto(pagEl, e.clientX, e.clientY);
+  if (n < 0) return;
+  e.preventDefault();
+  abrirSelPdf(n, n);
+});
+
 function esconderFlotantes() {
   barrita.hidden = true;
+  limpiarSelPdf();
   if (!editor.hidden) cerrarEditor();
 }
 function mirarSeleccion() {
   if (!EN_SERVIDOR) return;
   const sel = getSelection();
-  if (!sel.rangeCount || sel.isCollapsed) { barrita.hidden = true; return; }
+  if (!sel.rangeCount || sel.isCollapsed) { if (!selPdf) barrita.hidden = true; return; }
   const r = sel.getRangeAt(0);
-  if (!articulo.contains(r.commonAncestorContainer)) { barrita.hidden = true; return; }
+  if (!articulo.contains(r.commonAncestorContainer)) { if (!selPdf) barrita.hidden = true; return; }
+  limpiarSelPdf();
   seleccion = anclasDe(r);
   if (!seleccion) { barrita.hidden = true; return; }
   if (!editor.hidden) cerrarEditor();
@@ -2263,15 +2593,29 @@ function mirarSeleccion() {
 }
 articulo.addEventListener('mouseup', () => setTimeout(mirarSeleccion, 0));
 articulo.addEventListener('keyup', e => { if (e.shiftKey) mirarSeleccion(); });
+let ultimoRectPdf = null;
 function crear(props) {
   if (!seleccion) return null;
-  const x = Object.assign({id: nuevoId(), k0: seleccion.k0, o0: seleccion.o0, k1: seleccion.k1, o1: seleccion.o1,
-                           cita: citaDe(seleccion), color: 'amarillo', estilo: 'resaltado', nota: '',
-                           creada: Date.now(), editada: Date.now()}, props);
-  notas.push(x);
-  envolver(x);
+  ultimoRectPdf = selPdf ? rectDeFrasesPdf(selPdf.n0, selPdf.n1) : null;
+  const dup = vivas().find(n => !n.perdida && n.k0 === seleccion.k0 && n.o0 === seleccion.o0 &&
+                                n.k1 === seleccion.k1 && n.o1 === seleccion.o1);
+  let x;
+  if (dup) {
+    x = dup;
+    if (props.estilo === 'subrayado') x.estilo = 'subrayado';
+    else if (props.color) { x.estilo = 'resaltado'; x.color = props.color; }
+    x.editada = Date.now();
+    ponerClases(x);
+  } else {
+    x = Object.assign({id: nuevoId(), k0: seleccion.k0, o0: seleccion.o0, k1: seleccion.k1, o1: seleccion.o1,
+                       cita: citaDe(seleccion), color: 'amarillo', estilo: 'resaltado', nota: '',
+                       creada: Date.now(), editada: Date.now()}, props);
+    notas.push(x);
+    envolver(x);
+  }
   getSelection().removeAllRanges();
   seleccion = null;
+  limpiarSelPdf();
   barrita.hidden = true;
   guardarNotas();
   return x;
@@ -2283,18 +2627,19 @@ barrita.addEventListener('click', e => {
   if (!b) return;
   if (b.dataset.color) crear({color: b.dataset.color});
   else if (b.dataset.accion === 'subrayar') crear({estilo: 'subrayado'});
-  else if (b.dataset.accion === 'nota') { const x = crear({}); if (x) abrirEditor(x.id, true); }
+  else if (b.dataset.accion === 'nota') { const x = crear({}); if (x) abrirEditor(x.id, true, ultimoRectPdf); }
 });
-function abrirEditor(id, escribir) {
+function abrirEditor(id, escribir, rect) {
   const x = notas.find(n => n.id === id && !n.borrada);
   if (!x) return;
   editando = x;
   barrita.hidden = true;
+  limpiarSelPdf();
   editor.querySelectorAll('.color').forEach(b => b.classList.toggle('sel', x.estilo !== 'subrayado' && b.dataset.color === x.color));
   editor.querySelector('[data-accion=subrayar]').setAttribute('aria-pressed', String(x.estilo === 'subrayado'));
   textoNota.value = x.nota || '';
   const m = articulo.querySelector('mark[data-nota="' + id + '"]');
-  posicionar(editor, m ? m.getBoundingClientRect() : {left: innerWidth / 2, top: innerHeight / 2, width: 0, bottom: innerHeight / 2});
+  posicionar(editor, rect || (m ? m.getBoundingClientRect() : {left: innerWidth / 2, top: innerHeight / 2, width: 0, bottom: innerHeight / 2}));
   if (escribir) textoNota.focus();
 }
 function cerrarEditor() {
@@ -2346,7 +2691,7 @@ textoNota.addEventListener('keydown', e => {
 });
 document.addEventListener('mousedown', e => {
   if (!editor.hidden && !editor.contains(e.target) && !e.target.closest('mark.nota')) cerrarEditor();
-  if (!barrita.hidden && !barrita.contains(e.target)) barrita.hidden = true;
+  if (!barrita.hidden && !barrita.contains(e.target)) { barrita.hidden = true; limpiarSelPdf(); }
 });
 
 // ---- El panel de notas ----
@@ -2582,13 +2927,14 @@ def _con_capitulos_saltados(piezas, titulos, tabla):
     return sorted(titulos + nuevos, key=lambda t: t[2])
 
 
-def miniaturas(paginas, ancho=150):
-    """{pagina: JPEG chico en base64} para la tira de paginas del indice."""
+def miniaturas_y_medidas(paginas, ancho=150):
+    """({pagina: JPEG chico en base64}, {pagina: [ancho, alto]}) para el visor."""
     from PIL import Image
-    chicas = {}
+    chicas, medidas = {}, {}
     for n, b64 in paginas.items():
         try:
             with Image.open(io.BytesIO(base64.b64decode(b64))) as im:
+                medidas[n] = [im.width, im.height]
                 im = im.convert("RGB")
                 im.thumbnail((ancho, ancho * 3))
                 salida = io.BytesIO()
@@ -2596,7 +2942,12 @@ def miniaturas(paginas, ancho=150):
         except (OSError, ValueError):
             continue
         chicas[n] = base64.b64encode(salida.getvalue()).decode("ascii")
-    return chicas
+    return chicas, medidas
+
+
+def miniaturas(paginas, ancho=150):
+    """{pagina: JPEG chico en base64} para la tira de paginas del indice."""
+    return miniaturas_y_medidas(paginas, ancho)[0]
 
 
 def visor(datos, piezas, fuente_audio, paginas):
@@ -2646,14 +2997,16 @@ def visor(datos, piezas, fuente_audio, paginas):
     cerrar_grupo()
     titulos = _con_capitulos_saltados(piezas, titulos, tabla)
 
+    minis, medidas = miniaturas_y_medidas(paginas)
     detalle =(f"Voz {datos['voz']} · {_reloj(datos['duracion'])} · {datos['tramo']}")
     return (VISOR.replace("__TITULO__", e(datos["titulo"])).replace("__DETALLE__", e(detalle))
             .replace("__TEXTO__", "\n".join(cuerpo))
             .replace("__FRASES__", json.dumps(tabla, separators=(",", ":")))
             .replace("__INDICE__", json.dumps(indice(titulos, tabla) if tabla else [], ensure_ascii=False,
                                               separators=(",", ":")).replace("</", "<\\/"))
-            .replace("__MINIATURAS__", json.dumps({str(k): v for k, v in miniaturas(paginas).items()}))
+            .replace("__MINIATURAS__", json.dumps({str(k): v for k, v in minis.items()}))
             .replace("__PAGINAS__", json.dumps({str(k): v for k, v in paginas.items()}))
+            .replace("__MEDIDAS__", json.dumps({str(k): v for k, v in medidas.items()}, separators=(",", ":")))
             .replace("__AUDIO__", fuente_audio))
 
 
@@ -2694,6 +3047,39 @@ def resumen_saltos(piezas):
     }
 
 
+def guardar_portada(salida, pdf=None, paginas=None, ancho=180):
+    """Guarda una miniatura ligera (portada.jpg) de la primera pagina del PDF para Mis lecturas."""
+    salida = Path(salida)
+    destino = salida / "portada.jpg"
+    try:
+        if pdf and Path(pdf).is_file():
+            import pymupdf
+            from PIL import Image
+            with pymupdf.open(str(pdf)) as doc:
+                if len(doc) > 0:
+                    pag = doc[0]
+                    escala = min(2.0, max(0.25, ancho / max(pag.rect.width, 1)))
+                    pix = pag.get_pixmap(matrix=pymupdf.Matrix(escala, escala), alpha=False)
+                    im = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
+                    im.save(destino, "JPEG", quality=78, optimize=True)
+                    return destino
+    except Exception:
+        pass
+    if paginas:
+        try:
+            from PIL import Image
+            primera = paginas[min(paginas)]
+            raw = base64.b64decode(primera) if isinstance(primera, str) else primera
+            with Image.open(io.BytesIO(raw)) as im:
+                im = im.convert("RGB")
+                im.thumbnail((ancho, ancho * 3))
+                im.save(destino, "JPEG", quality=78, optimize=True)
+                return destino
+        except Exception:
+            pass
+    return None
+
+
 def armar_visor(salida, datos, piezas, pdf, mp3, paginas=None):
     """Escribe visor.html: las paginas del PDF, los renglones de cada frase y el audio.
 
@@ -2703,6 +3089,7 @@ def armar_visor(salida, datos, piezas, pdf, mp3, paginas=None):
     usadas = {f["pagina"] for p in piezas if p["tipo"] != "omitido" for f in p["frases"] if "ini" in f}
     if pdf:
         paginas = paginas_en_imagen(pdf, usadas)
+    guardar_portada(salida, pdf=pdf, paginas=paginas)
     # Un audio corto va dentro del visor, que asi es un solo archivo. Uno largo
     # lo haria pesar decenas de megas: se queda al lado y el visor lo nombra.
     if mp3.stat().st_size <= AUDIO_ADENTRO:
@@ -2910,8 +3297,8 @@ def renombrar(carpeta, nombre, respaldo=None, actualizar_visor=True):
 PAQUETE = "audiolector-paquete"
 PAQUETE_VERSION = 1
 # En el celular la pagina se acerca hasta que la columna llena la pantalla:
-# hace falta mas detalle que en el visor.
-PAQUETE_ANCHO = 1600
+# 1400 px en WebP mantiene nitidez de texto reduciendo ~58 % el peso frente a JPEG 1600 px.
+PAQUETE_ANCHO = 1400
 MINIATURA_ANCHO = 240
 # Palabras con las que no debe terminar un nombre de archivo recortado.
 _CONECTORES = {"y", "e", "o", "u", "a", "de", "del", "la", "el", "los", "las", "en", "con", "por", "para",
@@ -2989,25 +3376,72 @@ def _medidas(jpg):
         return im.size
 
 
-def _miniatura(jpg, ancho=MINIATURA_ANCHO):
-    """La primera pagina en chiquito, para la lista de lecturas del celular."""
+def _miniatura(datos_img, ancho=MINIATURA_ANCHO, formato="JPEG"):
+    """Una imagen en chiquito, para la lista de lecturas o la tira de paginas."""
     from PIL import Image
-    with Image.open(io.BytesIO(jpg)) as im:
+    with Image.open(io.BytesIO(datos_img)) as im:
         im = im.convert("RGB")
-        im.thumbnail((ancho, ancho * 2))
+        im.thumbnail((ancho, ancho * 3))
         salida = io.BytesIO()
-        im.save(salida, "JPEG", quality=70)
+        if formato == "WEBP":
+            im.save(salida, "WEBP", quality=70, method=4)
+        else:
+            im.save(salida, "JPEG", quality=70)
     return salida.getvalue()
 
 
 def mp3_constante(mp3):
-    """Si el MP3 va a tasa de bits constante. LAME marca el primer cuadro con
-    "Info" cuando es constante y con "Xing" cuando es variable."""
+    """Si el MP3 va a tasa de bits constante (CBR).
+
+    LAME marca el primer cuadro con "Info" a >=64 kbps y con "Xing" en VBR;
+    a <=56 kbps (MPEG-2 24 kHz) cada cuadro mide <=168 bytes y LAME omite
+    el cuadro "Info" aunque todos los cuadros sean CBR exactos. Por eso, si
+    no hay "Info" ni "Xing"/"VBRI", se revisa que los primeros cuadros MPEG
+    tengan todos exactamente el mismo bitrate.
+    """
     with open(mp3, "rb") as f:
         cabeza = f.read(64 * 1024)
     i = cabeza.find(b"Info")
     j = cabeza.find(b"Xing")
-    return i >= 0 and (j < 0 or i < j)
+    if i >= 0 and (j < 0 or i < j):
+        return True
+    if j >= 0 or cabeza.find(b"VBRI") >= 0:
+        return False
+    # Saltar cabecera ID3v2 si existe
+    pos = 0
+    if cabeza[:3] == b"ID3" and len(cabeza) >= 10:
+        tam_id3 = ((cabeza[6] & 0x7F) << 21) | ((cabeza[7] & 0x7F) << 14) | ((cabeza[8] & 0x7F) << 7) | (cabeza[9] & 0x7F)
+        pos = 10 + tam_id3
+    br_v1 = (0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0)
+    br_v2 = (0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0)
+    sr_map = {3: (44100, 48000, 32000, 0), 2: (22050, 24000, 16000, 0), 0: (11025, 12000, 8000, 0)}
+    # Buscar primer cuadro MPEG Layer III válido
+    while pos + 4 <= len(cabeza) and not (cabeza[pos] == 0xFF and (cabeza[pos + 1] & 0xE0) == 0xE0):
+        pos += 1
+    bitrates = set()
+    cuadros = 0
+    while pos + 4 <= len(cabeza) and cuadros < 16:
+        h = int.from_bytes(cabeza[pos : pos + 4], "big")
+        if (h >> 21) != 0x7FF:
+            break
+        ver = (h >> 19) & 0x3       # 3=MPEG1, 2=MPEG2, 0=MPEG2.5
+        capa = (h >> 17) & 0x3      # 1=Layer III
+        bri = (h >> 12) & 0xF
+        sri = (h >> 10) & 0x3
+        pad = (h >> 9) & 0x1
+        if capa != 1 or ver not in sr_map:
+            break
+        br = (br_v1 if ver == 3 else br_v2)[bri]
+        sr = sr_map[ver][sri]
+        if not br or not sr:
+            break
+        flen = ((144 if ver == 3 else 72) * br * 1000) // sr + pad
+        if flen < 4:
+            break
+        bitrates.add(br)
+        cuadros += 1
+        pos += flen
+    return cuadros >= 6 and len(bitrates) == 1
 
 
 def _audio_constante(mp3):
@@ -3084,6 +3518,7 @@ def _notas_de(carpeta):
 NOTAS_FORMATO = "audiolector-notas"
 NOTAS_DEL_PC = " (notas del PC).json"
 NOTAS_DEL_IPHONE = "notas del iPhone"          # el iPhone las guarda como "Titulo (notas del iPhone).json"
+NOTAS_DEL_CELULAR = ("notas del iPhone", "notas del celular", "notas de Android")
 
 
 def notas_para_el_celular(carpeta, destino):
@@ -3139,15 +3574,25 @@ def armar_paquete(carpeta, destino, ancho=PAQUETE_ANCHO):
         raise Problema("Esta lectura no tiene frases con audio.")
     usadas = sorted({t["pag"] for t in tabla if t.get("pag")})
     paginas = {}
+    formato_img = "JPEG"
     pdf = guardado.get("pdf")
     if pdf and Path(pdf).is_file():
         try:
-            paginas = paginas_jpeg(pdf, usadas, ancho, calidad=75)
+            webp = paginas_webp(pdf, usadas, ancho, calidad=68)
+            if webp:
+                paginas = webp
+                formato_img = "WEBP"
+            else:
+                paginas = paginas_jpeg(pdf, usadas, ancho, calidad=72)
         except Exception:       # un PDF dañado o protegido: quedan las del visor
             paginas = {}
     if not paginas:
         paginas = {n: (jpg, *_medidas(jpg)) for n, jpg in _paginas_del_visor(carpeta / "visor.html").items()
                    if n in usadas}
+        formato_img = "JPEG"
+
+    ext_img = "webp" if formato_img == "WEBP" else "jpg"
+    tipo_img = "image/webp" if formato_img == "WEBP" else "image/jpeg"
 
     tramo = datos.get("tramo") or lectura.get("tramo") or ""
     titulo, prueba = _titulo_y_prueba(carpeta, datos, lectura)
@@ -3164,13 +3609,13 @@ def armar_paquete(carpeta, destino, ancho=PAQUETE_ANCHO):
         "fecha": fecha, "etiquetas": lectura.get("etiquetas") or [],
         "saltos": lectura.get("saltos") or datos.get("saltos") or resumen_saltos(piezas),
         "audio": {"archivo": "audio.mp3", "tipo": "audio/mpeg", "bytes": mp3.stat().st_size},
-        "paginas": {str(n): {"archivo": f"paginas/{n:03d}.jpg", "ancho": w, "alto": h}
+        "paginas": {str(n): {"archivo": f"paginas/{n:03d}.{ext_img}", "tipo": tipo_img, "ancho": w, "alto": h}
                     for n, (_, w, h) in sorted(paginas.items())},
-        "miniatura": "miniatura.jpg" if paginas else None,
+        "miniatura": f"miniatura.{ext_img}" if paginas else None,
         "bloques": bloques, "frases": tabla,
         # Para el indice de la app: los titulos con sus paginas y una miniatura de cada pagina.
         "indice": indice_de_piezas(piezas, tabla),
-        "miniaturas": {str(n): f"miniaturas/{n:03d}.jpg" for n in sorted(paginas)},
+        "miniaturas": {str(n): f"miniaturas/{n:03d}.{ext_img}" for n in sorted(paginas)},
         # Lo resaltado y anotado en el PC (tambien lo borrado, para que se borre alla).
         # El celular lo junta con lo suyo sin perder nada.
         "notas": _notas_de(carpeta),
@@ -3190,13 +3635,16 @@ def armar_paquete(carpeta, destino, ancho=PAQUETE_ANCHO):
             zf.writestr(zipfile.ZipInfo("paquete.json", hora),
                         json.dumps(manifiesto, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
             if paginas:
-                zf.writestr(zipfile.ZipInfo("miniatura.jpg", hora), _miniatura(paginas[min(paginas)][0]))
-            for n, (jpg, _, _) in sorted(paginas.items()):
-                zf.writestr(zipfile.ZipInfo(f"paginas/{n:03d}.jpg", hora), jpg)
-            chicas = miniaturas({n: base64.b64encode(jpg).decode("ascii") for n, (jpg, _, _) in paginas.items()},
-                                ancho=120)
-            for n, b64 in sorted(chicas.items()):
-                zf.writestr(zipfile.ZipInfo(f"miniaturas/{n:03d}.jpg", hora), base64.b64decode(b64))
+                zf.writestr(zipfile.ZipInfo(f"miniatura.{ext_img}", hora),
+                            _miniatura(paginas[min(paginas)][0], formato=formato_img))
+            for n, (img_bytes, _, _) in sorted(paginas.items()):
+                zf.writestr(zipfile.ZipInfo(f"paginas/{n:03d}.{ext_img}", hora), img_bytes)
+            for n, (img_bytes, _, _) in sorted(paginas.items()):
+                try:
+                    mini_bytes = _miniatura(img_bytes, ancho=120, formato=formato_img)
+                except Exception:
+                    continue
+                zf.writestr(zipfile.ZipInfo(f"miniaturas/{n:03d}.{ext_img}", hora), mini_bytes)
             zf.write(mp3, "audio.mp3")
         try:
             os.replace(temporal, final)

@@ -415,7 +415,7 @@ def intercambiar_notas(destino):
         return 0, 0
     juntadas = escritas = 0
     for f in sorted(Path(destino).glob("*.json")):
-        if A.NOTAS_DEL_IPHONE not in f.name:
+        if not any(m in f.name for m in A.NOTAS_DEL_CELULAR):
             continue
         try:
             d = json.loads(f.read_text(encoding="utf-8"))

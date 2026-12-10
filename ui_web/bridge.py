@@ -102,6 +102,8 @@ class AudiolectorBridge:
 
         # Tareas en segundo plano
         self._paquete: Optional[Dict[str, Any]] = None
+        self._wifi: Optional[Any] = None
+        self._wifi_seq = 0
         self._notas_cel = False
         self._creando_acceso = False
         self._abriendo_visor: Optional[str] = None
@@ -1234,6 +1236,7 @@ class AudiolectorBridge:
                 evento = {
                     "ok": True,
                     "titulo": titulo_real,
+                    "carpeta": str(origen),
                     "ruta": str(ruta_zip),
                     "peso": peso,
                     "lineas": lineas,
@@ -1262,6 +1265,140 @@ class AudiolectorBridge:
             self._push("paquete", evento)
 
         threading.Thread(target=trabajo, daemon=True, name="paquete-iphone").start()
+        return {"ok": True, "iniciado": True}
+
+    # ------------------------------------------------------------------
+    #  Transferencia directa por Wi-Fi local (QR + servidor HTTP efímero)
+    # ------------------------------------------------------------------
+    def detener_wifi_local(self) -> Dict[str, Any]:
+        with self._lock:
+            self._wifi_seq += 1
+            srv = self._wifi
+            self._wifi = None
+        if srv is not None:
+            try:
+                srv.detener()
+            except Exception:
+                pass
+        return {"ok": True}
+
+    def iniciar_wifi_local(self, carpeta: str, titulo: str = "", ruta_zip: str = "") -> Dict[str, Any]:
+        from ui_web import wifi as W
+
+        d = self._buscar_en_cache(carpeta) if carpeta else None
+        origen = Path(d["carpeta"]) if d else (Path(carpeta) if carpeta else None)
+        titulo_real = titulo or (d.get("titulo") or d.get("documento") if d else (origen.name if origen else "Lectura"))
+
+        self.detener_wifi_local()
+        with self._lock:
+            seq = self._wifi_seq
+
+        def sigue_vigente() -> bool:
+            with self._lock:
+                return (not self._cerrando) and self._wifi_seq == seq
+
+        def _buscar_zip_vigente() -> Optional[Path]:
+            if ruta_zip and Path(ruta_zip).is_file():
+                return Path(ruta_zip)
+            destino_cfg = self.cfg.get("carpeta_celular")
+            if not (origen and destino_cfg and Path(destino_cfg).is_dir()):
+                return None
+            try:
+                tit, pru = A._titulo_y_prueba(origen)
+                cand = Path(destino_cfg) / (A.nombre_del_paquete(tit, pru) + " (Audiolector).zip")
+                if not cand.is_file():
+                    return None
+                mtime_zip = cand.stat().st_mtime
+                for ref in ("lectura.json", "visor_datos.json", "notas.json"):
+                    rf = origen / ref
+                    if rf.is_file() and rf.stat().st_mtime > mtime_zip + 1.0:
+                        return None
+                return cand
+            except OSError:
+                return None
+
+        def trabajo():
+            try:
+                zip_listo = _buscar_zip_vigente()
+                es_temporal = False
+                if zip_listo is None:
+                    if origen is None or not origen.is_dir():
+                        raise A.Problema("No encontré la carpeta de esa lectura.")
+                    self._push(
+                        "wifi",
+                        {"estado": "preparando", "titulo": titulo_real, "detalle": "Empaquetando lectura…"},
+                    )
+                    tmp_dir = N.DATOS_USUARIO / "tmp_wifi"
+                    tmp_dir.mkdir(parents=True, exist_ok=True)
+                    zip_listo = Path(A.armar_paquete(origen, tmp_dir))
+                    es_temporal = True
+
+                if not sigue_vigente():
+                    if es_temporal and zip_listo.is_file():
+                        zip_listo.unlink(missing_ok=True)
+                    return
+
+                peso_bytes = zip_listo.stat().st_size
+                peso_txt = N.megas(peso_bytes)
+
+                def on_prog(ev: Dict[str, Any]) -> None:
+                    if not sigue_vigente():
+                        return
+                    self._push(
+                        "wifi",
+                        {
+                            "estado": ev.get("estado", "descargando"),
+                            "titulo": titulo_real,
+                            "progreso": ev.get("progreso", 0.0),
+                            "enviados": N.megas(ev.get("enviados", 0)),
+                            "total": N.megas(ev.get("total", peso_bytes)),
+                            "descargas": ev.get("descargas", 0),
+                        },
+                    )
+
+                srv = W.ServidorWifi(
+                    zip_listo,
+                    titulo=titulo_real,
+                    peso_txt=peso_txt,
+                    url_app=N.DIRECCION_CELULAR,
+                    es_temporal=es_temporal,
+                    al_progreso=on_prog,
+                )
+                with self._lock:
+                    if self._cerrando or self._wifi_seq != seq:
+                        srv.detener()
+                        return
+                    self._wifi = srv
+                srv.iniciar()
+                self._anotar(f"wifi local: listo ({peso_txt}, puerto {srv.puerto})")
+                self._push(
+                    "wifi",
+                    {
+                        "estado": "listo",
+                        "titulo": titulo_real,
+                        "url": srv.url,
+                        "svg_qr": srv.svg_qr,
+                        "peso": peso_txt,
+                        "nombre": zip_listo.name,
+                        "reutilizado": not es_temporal,
+                    },
+                )
+            except A.Problema as e:
+                if sigue_vigente():
+                    self._push("wifi", {"estado": "error", "titulo": titulo_real, "error": str(e)})
+            except Exception as e:
+                self._anotar(f"wifi local falló: {type(e).__name__}")
+                if sigue_vigente():
+                    self._push(
+                        "wifi",
+                        {
+                            "estado": "error",
+                            "titulo": titulo_real,
+                            "error": f"No se pudo abrir la transferencia Wi-Fi ({type(e).__name__}).",
+                        },
+                    )
+
+        threading.Thread(target=trabajo, daemon=True, name="wifi-preparar").start()
         return {"ok": True, "iniciado": True}
 
     # ------------------------------------------------------------------
@@ -1401,6 +1538,7 @@ class AudiolectorBridge:
     def cerrar_limpio(self) -> None:
         self._cerrando = True
         self.detener_voz()
+        self.detener_wifi_local()
         with self._lock:
             proc = self.proceso
             trabajando = self.estado == "trabajando"

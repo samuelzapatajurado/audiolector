@@ -352,18 +352,51 @@ misma dirección sale en Ajustes › En el iPhone de la ventana (`DIRECCION_CELU
 en `ventana.py`). No cambiarle el nombre al sitio después de instalarla: el iPhone
 la tomaría como otra app y se perderían las lecturas guardadas.
 
-**Actualizarla.** Subir `VERSION` en `celular/sw.js`, y en Netlify (proyecto
-audiolector-samuel › Deploys) arrastrar otra vez la carpeta `celular`. El iPhone
-toma la nueva la siguiente vez que abra la app con internet. Netlify añade a la
-página un distintivo suyo; la regla de seguridad de la app lo bloquea y no se ve.
-Las cuentas nuevas de Netlify crean los proyectos privados: la visibilidad se
-cambia en Project configuration › General › Visitor access › Project visibility.
+**Actualizarla (sin perder lecturas).** Subir `VERSION` en `celular/sw.js`, y en
+Netlify (proyecto `audiolector-samuel` › Deploys) arrastrar otra vez la carpeta
+`celular`. **Importante en iOS: nunca borres el icono de la pantalla de inicio para
+actualizar** (borrar el icono borra IndexedDB en iOS). Solo abre tu icono actual con
+internet —o toca **ⓘ (Acerca de) › Buscar actualización**— y la app se actualiza
+conservando todos tus libros, progreso, etiquetas y notas. Si algún día quieres
+reinstalar el icono o cambiar de celular, usa primero **ⓘ › Guardar respaldo** y
+luego **Restaurar** en la app nueva. Netlify añade a la página un distintivo suyo;
+la regla de seguridad de la app lo bloquea y no se ve. Las cuentas nuevas de Netlify
+crean los proyectos privados: la visibilidad se cambia en Project configuration ›
+General › Visitor access › Project visibility.
+
+**Novedades móvil y transferencia v1.0.0 (`sw.js` `1.0.0-3`):**
+- **Diseño Liquid Glass Editorial:** controles flotantes, cápsulas y hojas
+  translúcidas sobre el papel cálido de lectura (con respeto a *Reducir transparencia*
+  y *Reducir movimiento*), selector manual de apariencia (Auto/Claro/Oscuro),
+  temporizador de apagado (minutos o fin de sección con desvanecimiento suave),
+  *Screen Wake Lock*, zoom con dos dedos y doble toque en la página, cierre de hojas
+  deslizando hacia abajo, tarjeta *Seguir escuchando* y buscador de biblioteca.
+- **Soporte completo de Android:** instalación en 1 toque (`beforeinstallprompt`),
+  `share_target` para compartir `.zip`/`.json` directo desde Drive, `file_handlers`,
+  `shortcuts`, vibración háptica sutil y notas `(notas del celular).json` reconocidas
+  automáticamente por el PC junto con `(notas del iPhone).json`.
+- **Velocidad y tamaño:** páginas de paquetes nuevos en **WebP 1400 px** (−58 % frente
+  a JPEG 1600 px, retrocompatible con paquetes JPEG viejos), audio de nuevas lecturas
+  en **48 kbps CBR** (−25 % manteniendo 98 % de fidelidad hasta 11 kHz) e importación
+  streaming por lotes paralelos en `zip.js`/`app.js` (baja memoria RAM).
+- **Transferencia dual (Wi-Fi local QR + Nube):** el botón del celular en la app de
+  escritorio ofrece **Wi-Fi local** (`ui_web/wifi.py`: código QR SVG sin dependencias
+  y servidor HTTP efímero de 1 MB por bloque para bajar directo a *Descargas* del
+  celular y abrir desde *Audiolector › + Agregar lectura › Recientes/Descargas*) o
+  **Google Drive / OneDrive**.
+- **Actualizaciones seguras y respaldo:** botón **Buscar actualización** en *Acerca de*,
+  protección contra recargas durante importación/edición, y **Guardar / Restaurar
+  respaldo** (`.json` liviano de avance, etiquetas y notas).
 
 **Archivos de `celular/`:** `index.html` (las dos pantallas), `app.js` (lo
 guardado, el reproductor, el resaltado y la pantalla de bloqueo), `zip.js` (lee el
 paquete), `sw.js` (la guarda para usarla sin conexión), `estilo.css` (los colores
-de la ventana: papel cálido y acento terracota), `manifest.webmanifest` e
-`iconos/` (los hace `ventana.py --iconos-celular`, con el color `COLOR_ICONO`). **Al cambiar cualquiera, subir `VERSION` en
+de la ventana: papel cálido y acento terracota), `fonts/` (Newsreader para los
+títulos, la misma de la ventana, con su `OFL.txt`), `manifest.webmanifest` e
+`iconos/` (los hace `ventana.py --iconos-celular`, con el color `COLOR_ICONO`).
+Cada etiqueta lleva el punto de color de su estantería, calculado con la misma
+`colorEstante` de la ventana (copiada en `celular/app.js`): si se cambia la paleta
+en un lado, cambiarla en el otro. **Al cambiar cualquiera, subir `VERSION` en
 `sw.js`**: si no, el iPhone sigue con la copia vieja.
 
 Si el audio guardado no se deja reproducir directamente, la app lo pide a su

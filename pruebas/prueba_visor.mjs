@@ -173,30 +173,57 @@ for (const visor of visores) {
     const vuelve = b.hidden && fraseALaVista();
     const rf = document.getElementById('f' + F[actual].n).getBoundingClientRect();
     const diag = JSON.stringify({oculto: b.hidden, top: Math.round(rf.top), bottom: Math.round(rf.bottom), alto: innerHeight, y: scrollY});
-    // la pagina: se queda en la suya aunque la voz pase a otra
+    // la pagina: desplazamiento continuo entre paginas y "Seguir la voz"
     const p0 = pagina, otra = F.findIndex(f => f.pag && f.pag !== p0 && P[f.pag]);
+    const pOtraEl = otra >= 0 ? document.querySelector('#marco .pag-hoja[data-p="' + F[otra].pag + '"]') : null;
     if (modoPagina !== 'columna') document.getElementById('acercar').click();   // que la pagina tenga para donde moverse
-    hoja.scrollTop = 0;
     hoja.dispatchEvent(new WheelEvent('wheel', {deltaY: 120, bubbles: true}));
+    const p0El = document.querySelector('#marco .pag-hoja[data-p="' + p0 + '"]');
+    hoja.scrollTop = p0El ? p0El.offsetTop : 0;
+    await new Promise(r => setTimeout(r, 200));
     const botonHoja = !document.getElementById('seguir-voz').hidden;
-    marcar(otra); await new Promise(r => setTimeout(r, 300));
-    const sigueEn = pagina === p0;
-    document.getElementById('seguir-voz').click(); await new Promise(r => setTimeout(r, 300));
-    const paso = pagina === F[otra].pag && document.getElementById('seguir-voz').hidden;
+    const scrollAntes = hoja.scrollTop;
+    if (otra >= 0) { marcar(otra); await new Promise(r => setTimeout(r, 300)); }
+    const sigueEn = pagina === p0 && Math.abs(hoja.scrollTop - scrollAntes) < 5;
+    // Tambien se puede bajar a mano hasta otra pagina y ver su imagen cargada
+    const scrollCont = (otra < 0 || !!pOtraEl) && document.querySelectorAll('#marco .pag-hoja').length === Object.keys(P).length;
+    document.getElementById('seguir-voz').click(); await new Promise(r => setTimeout(r, 500));
+    const paso = (otra < 0 ? pagina === p0 : pagina === F[otra].pag) && document.getElementById('seguir-voz').hidden && renglonALaVista();
     // si la frase vuelve a verse, sigue la voz sola
     mirarAparte('texto'); libreTexto = Date.now() - 2000; revisado = 0;
     document.getElementById('f' + F[actual].n).scrollIntoView({block: 'center', behavior: 'instant'});
     quizaSoltar();
     const sola = !libreTexto && document.getElementById('volver-frase').hidden;
     document.getElementById('acercar').click();
-    return {boton, quieto, movida, visible, vuelve, botonHoja, sigueEn, paso, sola, diag}; })()`);
+    return {boton, quieto, movida, visible, vuelve, botonHoja, sigueEn, scrollCont, paso, sola, diag}; })()`);
   revisar(libre.boton && libre.visible, 'al mover el texto aparece "Volver a la frase" a la vista');
   revisar(libre.quieto, 'mientras tanto el texto no salta a la frase que suena' + (libre.quieto ? '' : ' (' + libre.movida + ')'));
   revisar(libre.vuelve, '"Volver a la frase" lleva a la frase que suena y se esconde' + (libre.vuelve ? '' : ' ' + libre.diag));
-  revisar(libre.botonHoja && libre.sigueEn, 'al mover la página aparece "Seguir la voz" y la página se queda');
+  revisar(libre.botonHoja && libre.sigueEn && libre.scrollCont, 'al mover la página en scroll continuo aparece "Seguir la voz" y la página se queda');
   revisar(libre.paso, '"Seguir la voz" pasa a la página que suena');
   revisar(libre.sola, 'si la frase vuelve a quedar a la vista, sigue la voz sola');
   await foto(nombre + '_zoom');
+
+  // ---- vistas del lector: Solo PDF, Solo texto y Ambos
+  await evaluar(`document.querySelector('#vista-modo [data-vista=pdf]').click()`);
+  await espera(400);
+  const soloPdf = await evaluar(`(() => ({
+    clase: document.body.classList.contains('solo-pdf'),
+    textoOculto: getComputedStyle(document.querySelector('article')).display === 'none',
+    anchoHoja: Math.round(document.getElementById('hoja').getBoundingClientRect().width),
+    ve: renglonALaVista(),
+  }))()`);
+  revisar(soloPdf.clase && soloPdf.textoOculto && soloPdf.anchoHoja > 600 && soloPdf.ve,
+          `Solo PDF oculta el texto y ensancha el PDF (${soloPdf.anchoHoja} px)`);
+  await foto(nombre + '_solo_pdf');
+  await evaluar(`document.querySelector('#vista-modo [data-vista=texto]').click()`);
+  await espera(300);
+  const soloTexto = await evaluar(`document.body.classList.contains('sin-pagina') && getComputedStyle(document.querySelector('aside')).display === 'none'`);
+  revisar(soloTexto, 'Solo texto oculta el PDF');
+  await evaluar(`document.querySelector('#vista-modo [data-vista=ambos]').click()`);
+  await espera(300);
+  revisar(await evaluar(`!document.body.classList.contains('solo-pdf') && !document.body.classList.contains('sin-pagina')`),
+          'Ambos vuelve a mostrar PDF y texto');
 
   // ---- por donde iba: se guarda, al volver a abrir sigue ahi, y se puede empezar de cero
   const METADATOS = `new Promise(r => audio.readyState ? r() : audio.addEventListener('loadedmetadata', r, {once: true}))`;

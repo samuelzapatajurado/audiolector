@@ -1690,11 +1690,61 @@ html.sb-collapsed-init .sidebar .shelf-btn {
   background: var(--encima);
 }
 
-/* Lomo editorial del libro: color de su estantería + idioma ES/EN */
+/* Carátula del documento en Mis lecturas (primera página del PDF) */
+.fila-portada {
+  position: relative;
+  width: 44px;
+  height: 58px;
+  border-radius: 6px;
+  overflow: hidden;
+  flex: 0 0 auto;
+  background: #FFFFFF;
+  border: 1px solid var(--linea);
+  box-shadow: 0 1px 4px rgba(28, 25, 23, 0.14);
+}
+
+.fila-portada.con-estante::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--portada-acento, var(--acento));
+  z-index: 2;
+}
+
+.fila-portada img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+
+[data-theme="dark"] .fila-portada img {
+  filter: brightness(0.92);
+}
+
+.fila-portada-idioma {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(24, 22, 19, 0.76);
+  color: #F6F3EC;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+}
+
+/* Lomo editorial del libro (respaldo cuando no hay PDF): color de su estantería + idioma ES/EN */
 .fila-lomo {
-  width: 36px;
-  height: 44px;
-  border-radius: 7px;
+  width: 44px;
+  height: 58px;
+  border-radius: 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2399,6 +2449,199 @@ html.sb-collapsed-init .sidebar .shelf-btn {
 @keyframes toastIn {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* Modal Llevar al celular (Wi-Fi local + Nube) */
+.modal-celular-card {
+  width: min(600px, calc(100vw - 32px));
+}
+
+.cel-modal-body {
+  overflow-x: hidden;
+}
+
+.cel-opciones {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.cel-opcion {
+  display: grid;
+  gap: 5px;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: var(--radio-sm);
+  border: 1px solid var(--linea);
+  background: var(--panel);
+  color: var(--tinta);
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 120ms ease;
+}
+
+.cel-opcion:hover {
+  border-color: var(--acento);
+  background: var(--selec);
+}
+
+.cel-opcion:active {
+  transform: scale(0.99);
+}
+
+.cel-opcion-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14.5px;
+}
+
+.cel-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--acento-t);
+  background: var(--selec);
+  border: 1px solid var(--linea);
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+.cel-opcion-desc {
+  margin: 0;
+  font-size: 13px;
+  color: var(--gris);
+  line-height: 1.45;
+}
+
+.cel-wifi {
+  margin-top: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.cel-wifi-cargando {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 14px;
+  border-radius: var(--radio-sm);
+  background: var(--panel);
+  border: 1px solid var(--linea);
+  font-size: 13.5px;
+  color: var(--tinta2);
+}
+
+.cel-wifi-listo {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 560px) {
+  .cel-wifi-listo {
+    flex-direction: column;
+    align-items: center;
+  }
+}
+
+.cel-qr-marco {
+  flex: 0 0 176px;
+  width: 176px;
+  height: 176px;
+  padding: 8px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid var(--linea);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  display: grid;
+  place-items: center;
+}
+
+.cel-qr-marco svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.cel-wifi-info {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.cel-wifi-pasos {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--tinta2);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cel-wifi-pasos strong {
+  color: var(--tinta);
+}
+
+.cel-url-fila {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cel-url {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 6px 9px;
+  border-radius: var(--radio-sm);
+  background: var(--panel);
+  border: 1px solid var(--linea);
+  font-family: var(--fuente-mono);
+  font-size: 11.5px;
+  color: var(--tinta2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cel-wifi-meta {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--gris);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.cel-wifi-prog {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.cel-wifi-estado {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--acento-t);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
+}
+
+.cel-wifi-nota {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--gris);
+  line-height: 1.4;
 }
 
 /* Utilidades de color para iconos */

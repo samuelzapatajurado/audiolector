@@ -5,6 +5,7 @@ Centraliza la configuración, la lectura de la biblioteca en `salidas/`,
 la firma rápida de cambios en disco, las etiquetas, el borrado seguro,
 el intercambio de notas con el iPhone y el control del servidor local.
 """
+import base64
 import ctypes
 import datetime
 import json
@@ -411,7 +412,7 @@ def firma_salidas(salidas=None):
                 except OSError:
                     continue
                 partes = [entrada.name, st_visor.st_mtime_ns]
-                for nombre in ("lectura.json", "avance.json", "notas.json"):
+                for nombre in ("lectura.json", "avance.json", "notas.json", "portada.jpg"):
                     try:
                         st = os.stat(os.path.join(ruta, nombre))
                         partes.append((st.st_mtime_ns, st.st_size))
@@ -543,11 +544,19 @@ def serializar_lectura(d, hoy=None):
         r"\.(pdf|docx?|pptx?|xlsx?|md)$", "", doc_limpio, flags=re.I
     ).strip()
     titulo = d.get("titulo") or doc or carpeta.name
+    portada = None
+    portada_path = carpeta / "portada.jpg"
+    try:
+        if portada_path.is_file() and portada_path.stat().st_size <= 250_000:
+            portada = "data:image/jpeg;base64," + base64.b64encode(portada_path.read_bytes()).decode("ascii")
+    except OSError:
+        portada = None
     return {
         "id": carpeta.name,
         "carpeta": str(carpeta),
         "visor": str(d["visor"]),
         "mp3": str(d["mp3"]) if d.get("mp3") else None,
+        "portada": portada,
         "titulo": titulo,
         "titulo_original": d.get("titulo_original") or "",
         "documento": doc,
@@ -592,7 +601,7 @@ def intercambiar_notas(destino, salidas=None):
         return 0, 0
     juntadas = escritas = 0
     for f in sorted(Path(destino).glob("*.json")):
-        if A.NOTAS_DEL_IPHONE not in f.name:
+        if not any(m in f.name for m in A.NOTAS_DEL_CELULAR):
             continue
         try:
             d = json.loads(f.read_text(encoding="utf-8"))
