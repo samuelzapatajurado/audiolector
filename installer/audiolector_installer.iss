@@ -1,14 +1,14 @@
 ; =============================================================================
-; Inno Setup 6 Installer Script: Audiolector v1.0.0
+; Inno Setup 6 Installer Script: Audiolector v1.0.1
 ; =============================================================================
 ; Autor: Samuel Zapata Jurado
-; Institución: Corporación Universitaria Minuto de Dios – UNIMINUTO
+; Institución: Corporación Universitaria Minuto de Dios, UNIMINUTO
 ; Licencia: GNU AGPL-3.0 (software libre, distribución gratuita)
 ; =============================================================================
 
 #define MyAppName "Audiolector"
-#define MyAppVersion "1.0.0"
-#define MyAppPublisher "Samuel Zapata Jurado (Corporación Universitaria Minuto de Dios – UNIMINUTO)"
+#define MyAppVersion "1.0.1"
+#define MyAppPublisher "Samuel Zapata Jurado (Corporación Universitaria Minuto de Dios, UNIMINUTO)"
 #define MyAppExeName "Audiolector.exe"
 #define MyAppId "{{A7D4E218-6F3B-4B92-9A14-8C30F51B2E41}}"
 #define MyAppMutex "Local\Audiolector_SingleInstance_v1"
@@ -74,6 +74,7 @@ Name: "contextmenu"; Description: "{cm:ContextMenuDesc}"; GroupDescription: "{cm
 Source: "{#DistDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\THIRD_PARTY_LICENSES.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\licencias\*"; DestDir: "{app}\licencias"; Flags: ignoreversion recursesubdirs
 Source: "..\docs\dnda\DNDA_Manual_Usuario.md"; DestDir: "{app}\docs"; Flags: ignoreversion isreadme
 Source: "..\docs\dnda\DNDA_Descripcion_Tecnica.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\audiolector.ico"; DestDir: "{app}"; Flags: ignoreversion

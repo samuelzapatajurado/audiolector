@@ -2,13 +2,15 @@
 titulo: "Audiolector: lectura académica en voz alta 100 % local"
 tipo: manual
 proyecto: Audiolector
-actualizado: 2026-12-08
+actualizado: 2026-12-12
 ---
 
-# Audiolector v1.0.0
+# Audiolector v1.0.1
 
 Aplicación de escritorio libre (**GNU AGPL-3.0**) y 100 % local que convierte documentos académicos (PDF digitales o escaneados, Word `.docx`, imágenes o carpetas convertidas por [[MOC_MinerU|_MinerU]]) en audio sincronizado, saltándose lo que estorba al oído. Índice del proyecto: [[MOC_Audiolector]].
 
+> **Novedades v1.0.1 (2026-12-12):** el instalador lleva en `licencias/` el texto completo de la licencia de cada librería incluida. No cambia el funcionamiento. La carpeta se arma con `packaging/reunir_licencias.py`; después de compilar, `packaging/reunir_licencias.py --revisar DIST` avisa si alguna librería quedó sin texto.
+>
 > **Novedades v1.0.0 (2026-12-08):**
 > - **Ventana nativa Edge WebView2** (`ui_web/`, 60 FPS GPU, 100 % offline, instancia única por mutex Win32).
 > - **Motor visual integrado ONNX** (`motor_onnx.py`: `PP-DocLayoutV3` + `RapidOCR` PP-OCRv5/v6 latino, 149 MB en CPU sin GPU, 98,1 %–99,5 % de paridad frente a MinerU en 5 documentos reales + escaneo; conserva MinerU como opción avanzada en Ajustes).

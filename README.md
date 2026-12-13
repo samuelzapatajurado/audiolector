@@ -3,7 +3,7 @@
 **Aplicación de escritorio 100 % local y de código abierto para escuchar documentos académicos en voz alta, con filtrado inteligente de citas/ruido editorial y visor sincronizado frase por frase.**
 
 Desarrollado por **Samuel Zapata Jurado** — Programa de Psicología (Grupo GIPSS), **Corporación Universitaria Minuto de Dios – UNIMINUTO**.  
-Licencia: **GNU AGPL-3.0** ([LICENSE](LICENSE) · [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)).
+Licencia: **GNU AGPL-3.0** ([LICENSE](LICENSE) · [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) · textos completos en [licencias/](licencias/)).
 
 ---
 
@@ -44,7 +44,7 @@ Comparación directa ejecutando exactamente el mismo pipeline de filtrado (`audi
 ## Instalación y uso
 
 ### Opción 1: Instalador de Windows (recomendado)
-Descarga y ejecuta `Audiolector_Setup_v1.0.0.exe`. No requiere Python ni tarjeta gráfica dedicada. En el primer arranque descarga automáticamente los modelos abiertos ONNX (~503 MB) a `%LOCALAPPDATA%\Audiolector\modelos`; a partir de ahí funciona 100 % sin conexión.
+Descarga y ejecuta `Audiolector_Setup_v1.0.1.exe`. No requiere Python ni tarjeta gráfica dedicada. En el primer arranque descarga automáticamente los modelos abiertos ONNX (~503 MB) a `%LOCALAPPDATA%\Audiolector\modelos`; a partir de ahí funciona 100 % sin conexión.
 
 ### Opción 2: Desde código fuente (desarrolladores)
 ```bash
@@ -64,7 +64,7 @@ uv pip install --python .venv/Scripts/python.exe -e .
 
 ## Cómo citar
 
-> Zapata-Jurado, S. (2026). *Audiolector: aplicación de escritorio para escuchar documentos académicos en voz alta con IA 100 % local* (Versión 1.0.0) [Software de computación]. Corporación Universitaria Minuto de Dios – UNIMINUTO.
+> Zapata-Jurado, S. (2026). *Audiolector: aplicación de escritorio para escuchar documentos académicos en voz alta con IA 100 % local* (Versión 1.0.1) [Software de computación]. Corporación Universitaria Minuto de Dios – UNIMINUTO.
 
 ---
 

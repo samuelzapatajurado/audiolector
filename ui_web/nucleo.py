@@ -125,7 +125,7 @@ MESES_LARGOS = (
 ).split()
 FILTROS = [("todas", "Todas"), ("completas", "Completas"), ("pruebas", "Pruebas")]
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 LICENCIA = "GNU AGPL-3.0"
 AUTOR = "Samuel Zapata Jurado"
 AUTOR_FILIACION = (

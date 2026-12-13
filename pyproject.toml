@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "audiolector"
-version = "1.0.0"
+version = "1.0.1"
 description = "Aplicación de escritorio 100 % local para escuchar documentos académicos en voz alta con visor sincronizado e IA ligera en ONNX."
 readme = "README.md"
 license = { text = "AGPL-3.0-or-later" }
