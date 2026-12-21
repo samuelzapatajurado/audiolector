@@ -61,7 +61,8 @@ FROZEN = bool(getattr(sys, "frozen", False))
 AQUI = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
 DATOS_USUARIO = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "Audiolector"
 # Las pruebas los cambian por variables de entorno, para no ensuciar las carpetas de verdad.
-MINERU = Path(os.environ.get("AUDIOLECTOR_MINERU") or AQUI.parent / "_MinerU")    # su convertir.py, sin tocarlo
+_MINERU_DEF = (AQUI.parent / "Destilario") if (AQUI.parent / "Destilario" / "convertir.py").is_file() else (AQUI.parent / "_MinerU")
+MINERU = Path(os.environ.get("AUDIOLECTOR_MINERU") or _MINERU_DEF)    # su convertir.py, sin tocarlo
 CONVERTIDOS = Path(
     os.environ.get("AUDIOLECTOR_CONVERTIDOS")
     or (DATOS_USUARIO / "convertidos" if FROZEN else AQUI / "convertidos")
@@ -74,7 +75,9 @@ SALIDAS = Path(
 # Letras por segundo de audio, medidas el 2026-10-12 con ef_dora y af_heart.
 # Sirven para decir cuanto audio va a salir antes de generarlo.
 LETRAS_POR_SEGUNDO = {"es": 16.1, "en": 13.6}
-CALIDADES = {"hybrid-auto-engine": "la máxima calidad", "vlm-auto-engine": "calidad alta",
+CALIDADES = {"advanced": "la máxima calidad", "standard": "calidad alta", "basic": "la calidad liviana",
+             # nombres de MinerU 3, en lo convertido antes del 2026-12-14
+             "hybrid-auto-engine": "la máxima calidad", "vlm-auto-engine": "calidad alta",
              "pipeline": "la calidad liviana", "onnx": "el motor integrado (ONNX)",
              "onnx-ocr": "el motor integrado (ONNX + OCR)", "onnx-docx": "el lector integrado de Word"}
 
@@ -905,12 +908,15 @@ def _convertir_con_mineru(doc, avisar, eventos=_nada):
     try:
         base = M.comando_mineru()
     except SystemExit:
-        raise Problema("No encuentro el motor de MinerU (C:\\Herramientas\\mineru). "
+        raise Problema("No encuentro el motor de MinerU (C:\\Herramientas\\mineru4). "
                        "Abre la app de MinerU una vez para comprobar que funciona.") from None
     destino = CONVERTIDOS
     destino.mkdir(exist_ok=True)
     cuda = M.hay_cuda(base)
-    import mineru_partes as MP
+    try:
+        from destilario import partes as MP
+    except ImportError:
+        import mineru_partes as MP
     total = MP.contar_paginas(doc) if Path(doc).suffix.lower() == ".pdf" else 0
     if total:
         # Un PDF va siempre con la maxima calidad, nunca con una menor (Samuel,
@@ -962,7 +968,7 @@ def _no_convertido(lineas, parte="", libre=None):
                     "protegidos con contraseña.")
 
 
-MAXIMA = "hybrid-auto-engine"
+MAXIMA = "advanced"
 PARTE_MINIMA = 10       # paginas: si ni asi cabe con la maxima calidad, se avisa
 
 

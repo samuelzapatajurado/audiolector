@@ -99,7 +99,7 @@ def prueba_servidor_no_pierde():
 
 
 def prueba_intercambio_por_onedrive():
-    import ventana as V
+    from ui_web import nucleo as V
     with tempfile.TemporaryDirectory() as t:
         salidas, cel = Path(t) / "salidas", Path(t) / "OneDrive"
         salidas.mkdir()

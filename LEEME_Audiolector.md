@@ -132,7 +132,8 @@ PDF ya tiene al lado su carpeta de MinerU, se usa esa. El audio y el visor queda
 en `salidas/<nombre>/`. Ni el documento ni su carpeta se tocan.
 
 **Solo máxima calidad, por partes (desde el 2026-10-18).** Un PDF se convierte
-siempre con el motor de máxima calidad de MinerU (`hybrid-auto-engine`); nunca
+siempre con el motor de máxima calidad de MinerU (`advanced` desde el 2026-12-16,
+antes `hybrid-auto-engine`); nunca
 baja a "equilibrado" ni a "liviano". De una vez, ese motor no cabe con un libro:
 desde 80 páginas el PDF se parte en tramos de 40 (`_MinerU/mineru_partes.py`), se
 convierte cada uno y se unen en una sola conversión (el `.md`, el

@@ -170,13 +170,19 @@ def disponible_pdf() -> bool:
 
 
 def mineru_disponible(mineru_dir: Optional[Path] = None) -> bool:
-    """True si el motor hermano `_MinerU` y su entorno existen en este equipo."""
+    """True si la app hermana `Destilario` (o `_MinerU`) y su entorno existen en este equipo."""
     if mineru_dir is None:
         aqui = Path(sys.executable).resolve().parent if es_frozen() else Path(__file__).resolve().parent
-        mineru_dir = Path(os.environ.get("AUDIOLECTOR_MINERU") or aqui.parent / "_MinerU")
+        env_dir = os.environ.get("AUDIOLECTOR_MINERU")
+        if env_dir:
+            mineru_dir = Path(env_dir)
+        elif (aqui.parent / "Destilario" / "convertir.py").is_file():
+            mineru_dir = aqui.parent / "Destilario"
+        else:
+            mineru_dir = aqui.parent / "_MinerU"
     if not (mineru_dir / "convertir.py").is_file():
         return False
-    venv = Path(os.environ.get("MINERU_ENTORNO") or r"C:\Herramientas\mineru\.venv")
+    venv = Path(os.environ.get("MINERU_ENTORNO") or r"C:\Herramientas\mineru4\.venv")
     return (venv / "Scripts" / "mineru.exe").is_file() or (venv / "Scripts" / "python.exe").is_file()
 
 

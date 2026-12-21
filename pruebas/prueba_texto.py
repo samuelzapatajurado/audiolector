@@ -397,7 +397,10 @@ def prueba_por_partes():
     from pathlib import Path
     import pymupdf
     sys.path.insert(0, str(A.MINERU))
-    import mineru_partes as MP
+    try:
+        from destilario import partes as MP
+    except ImportError:
+        import mineru_partes as MP
     assert MP.tramos(459) == [(a, min(a + 40, 459)) for a in range(0, 440, 40)] + [(440, 459)]
     assert MP.tramos(85) == [(0, 40), (40, 85)]           # el pedazo de 5 se suma a la parte anterior
     c = Path(tempfile.mkdtemp(prefix="audiolector_partes_"))
@@ -442,7 +445,10 @@ def prueba_solo_maxima_calidad():
     from pathlib import Path
     import pymupdf
     sys.path.insert(0, str(A.MINERU))
-    import mineru_partes as MP
+    try:
+        from destilario import partes as MP
+    except ImportError:
+        import mineru_partes as MP
     c = Path(tempfile.mkdtemp(prefix="audiolector_maxima_"))
     with pymupdf.open() as d:
         for i in range(100):
@@ -450,7 +456,7 @@ def prueba_solo_maxima_calidad():
         d.save(str(c / "libro.pdf"))
 
     class Falso:
-        BACKENDS = ["hybrid-auto-engine", "vlm-auto-engine", "pipeline"]
+        BACKENDS = ["advanced", "standard", "basic"]
         limite = 20
         pedidos = []
 
@@ -466,15 +472,15 @@ def prueba_solo_maxima_calidad():
                 json.dumps([{"type": "text", "text": "x", "page_idx": i} for i in range(n)]), encoding="utf-8")
             md = conv / f"{Path(doc).stem}.md"
             md.write_text(f"{n} paginas\n", encoding="utf-8")
-            self.log("    -> OK con hybrid-auto-engine")
+            self.log("    -> OK con advanced")
             return md
 
     m, lineas, motor = Falso(), [], []
-    m.log = lambda t: (lineas.append(t.strip()), motor.append("hybrid-auto-engine") if "OK con" in t else None)
+    m.log = lambda t: (lineas.append(t.strip()), motor.append("advanced") if "OK con" in t else None)
     m.BACKENDS = [A.MAXIMA]                     # lo que hace _convertir_con_mineru con un PDF
     carpeta, _ = A._convertir_por_partes(m, MP, None, c / "libro.pdf", c / "convertidos", 100, True,
                                          lambda *_: None, A._nada, motor, lineas)
-    assert all(b == ["hybrid-auto-engine"] and f is None for b, f in m.pedidos), m.pedidos
+    assert all(b == ["advanced"] and f is None for b, f in m.pedidos), m.pedidos
     bloques = json.loads(next(carpeta.glob("*_content_list.json")).read_text(encoding="utf-8"))
     assert [x["page_idx"] for x in bloques] == list(range(100)), "faltan o sobran paginas"
     m.limite, m.pedidos = 5, []
