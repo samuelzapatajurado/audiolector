@@ -2,7 +2,7 @@
 titulo: "Audiolector: lectura académica en voz alta 100 % local"
 tipo: manual
 proyecto: Audiolector
-actualizado: 2026-12-12
+actualizado: 2026-12-23
 ---
 
 # Audiolector v1.0.1
@@ -179,6 +179,7 @@ C:\Herramientas\audiolector\.venv\Scripts\python.exe audiolector.py "DOCUMENTO.p
 | `notas.json`, `notas.md` | Lo resaltado, subrayado y anotado en el visor (si hay) |
 | `avance.json` | Por dónde vas, según el visor: lo muestra Mis lecturas |
 | `visor_datos.json` | Lo necesario para volver a armar el visor sin generar el audio otra vez (`--rehacer-visor`) y para el paquete del iPhone |
+| `documento.pdf` | Copia del PDF, si la lectura tiene uno: de ahí salen las páginas nítidas al acercarlas, aunque el original se mueva o se borre. Ocupa lo mismo que el PDF. `--rehacer-visor` la usa cuando el original ya no está |
 | `<Título> (Audiolector).zip` | Solo si se pide, y no aquí sino en la carpeta de OneDrive elegida: el paquete para el iPhone (ver "En el iPhone") |
 
 Para encontrar los renglones de cada frase, se buscan sus palabras en el texto del
@@ -199,6 +200,16 @@ con la página mientras quepa en la ventana. "Ajustar a la columna" agranda sola
 página hasta que la columna que suena llena el ancho y la va siguiendo, igual que en
 el iPhone ("Página entera" la devuelve).
 
+**Páginas nítidas al acercar.** Las imágenes que van dentro del visor miden 1000 px
+de ancho. Si la página ocupa más en la pantalla, `servidor.py` la dibuja de nuevo
+desde el PDF, a esa medida (hasta 3600 px de ancho), y el visor cambia la imagen
+por la nítida, solo en las páginas a la vista. Todo pasa en el PC, sin internet.
+Usa `documento.pdf` de la carpeta de la lectura y, si no está, el original donde
+estaba. Se queda la imagen de siempre, algo borrosa al acercar, si la lectura no
+tiene PDF, si el PDF cambió y ya no es la misma página, o si el visor se abre como
+archivo y no desde Audiolector. A una lectura hecha antes de este cambio hay que
+pasarle `--actualizar-visor`.
+
 **Mirar a otro lado.** Si mueves el texto (rueda,
 teclado o barra) para mirar otro apartado, el texto se queda ahí y abajo aparece
 "Volver a la frase"; si mueves la página, aparece "Seguir la voz" y la página no
@@ -211,7 +222,8 @@ lo abre por `servidor.py`, un servidor pequeño que solo responde en este PC
 (`http://127.0.0.1:47318/<clave>/l/<lectura>/visor.html`). Así el visor puede
 guardar en la carpeta de la lectura. Solo atiende pedidos con la clave de este PC
 (se crea una vez en `%LOCALAPPDATA%\Audiolector\servidor.json`), con el nombre
-127.0.0.1 o localhost, y solo archivos de una lectura dentro de `salidas/`; no
+127.0.0.1 o localhost, y solo de una lectura dentro de `salidas/`: sus archivos y
+las páginas que dibuja de su PDF (ver "Páginas nítidas al acercar"); no
 usa internet. Corre aparte y sin ventana, para seguir guardando aunque se cierre
 Audiolector, y se apaga solo 15 minutos después del último pedido (el visor le
 avisa cada minuto que sigue abierto). Si no arranca, se abre el archivo como antes.
@@ -436,7 +448,8 @@ uv pip install --python C:\Herramientas\audiolector\.venv\Scripts\python.exe "pi
 ```
 
 Pillow dibuja las piezas suavizadas de la ventana y `tkinterdnd2` permite soltar
-documentos encima. El 2026-10-14 se instalaron con `--offline`, desde la caché de
+documentos encima. `servidor.py` usa Pillow y PyMuPDF para las páginas nítidas, y
+los carga solo al pedir la primera. El 2026-10-14 se instalaron con `--offline`, desde la caché de
 uv, porque ya estaban ahí por MinerU.
 
 El modelo se descarga solo de Hugging Face (`hexgrad/Kokoro-82M`) la primera vez.
@@ -451,6 +464,9 @@ C:\Herramientas\audiolector\.venv\Scripts\python.exe pruebas\prueba_texto.py
 Revisan las reglas de texto (citas, portada, referencias, fórmulas) sin cargar el
 modelo. `pruebas\prueba_notas_celular.py` revisa las notas entre el PC y el
 iPhone, con lecturas de mentira en una carpeta temporal. En `pruebas/` están también las dos lecturas de muestra del 2026-10-12.
+
+Las páginas nítidas del visor se prueban con
+`node pruebas\prueba_nitidez.mjs CARPETA_DE_FOTOS salidas\LECTURA`.
 
 `pruebas/prueba_ventana.py` abre la ventana de verdad. Hay que correrla en el
 escritorio oculto de PsicoScribe (`PsicoScribe/scripts/prueba_interfaz/escritorio_oculto.py`)

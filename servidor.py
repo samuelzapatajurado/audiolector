@@ -17,9 +17,13 @@ le avisa cada minuto que sigue abierto).
 
     pythonw servidor.py --salidas CARPETA_DE_LECTURAS
 
-Solo usa la biblioteca estandar de Python.
+Tambien dibuja una pagina del PDF con mas detalle cuando el visor la acerca
+(pagina-31-2000.jpg: la pagina 31 a 2000 pixeles de ancho). Para eso usa PyMuPDF
+y Pillow, que se cargan solo al pedir la primera; lo demas es la biblioteca
+estandar de Python.
 """
 import argparse
+import io
 import json
 import os
 import re
@@ -27,6 +31,7 @@ import secrets
 import sys
 import threading
 import time
+from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -35,6 +40,9 @@ ESPERA = 15 * 60                        # segundos sin pedidos antes de apagarse
 LIMITE = 8 * 1024 * 1024                # lo mas que se acepta en un pedido para guardar
 CONFIG = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "Audiolector" / "servidor.json"
 _RE_CARPETA = re.compile(r"[^/\\]+")
+_RE_PAGINA = re.compile(r"pagina-(\d{1,5})-(\d{4})\.jpg")
+PDF_COPIA = "documento.pdf"             # la copia del PDF que queda en la carpeta de la lectura
+ANCHOS = (1500, 2000, 2800, 3600)       # los mismos del visor (NIVELES)
 TIPOS = {".html": "text/html; charset=utf-8", ".mp3": "audio/mpeg", ".json": "application/json; charset=utf-8",
          ".md": "text/markdown; charset=utf-8"}
 
@@ -121,6 +129,72 @@ def juntar_notas(carpeta, nuevas):
     return sum(1 for n in juntas if not n.get("borrada") and n["id"] not in antes)
 
 
+# ----------------------------------------------------------------------
+#  Paginas nitidas, dibujadas del PDF al acercarlas
+# ----------------------------------------------------------------------
+def pdf_de(carpeta):
+    """El PDF de una lectura: su copia o, si no la tiene, el original. None si ya no esta."""
+    carpeta = Path(carpeta)
+    if (carpeta / PDF_COPIA).is_file():
+        return carpeta / PDF_COPIA
+    try:
+        pdf = json.loads((carpeta / "visor_datos.json").read_text(encoding="utf-8")).get("pdf")
+        return Path(pdf) if pdf and Path(pdf).is_file() else None
+    except (OSError, ValueError, AttributeError, TypeError):
+        return None
+
+
+def _librerias():
+    """PyMuPDF y Pillow. En desarrollo este proceso corre con el Python base y
+    hay que sumarle el entorno del motor, igual que hace ventana.py."""
+    try:
+        import pymupdf
+        from PIL import Image
+    except ImportError:
+        import site
+        base = Path(r"C:\Herramientas\audiolector")
+        for entorno in (os.environ.get("AUDIOLECTOR_ENTORNO"), base / ".venv_onnx", base / ".venv"):
+            if entorno and (Path(entorno) / "Lib" / "site-packages").is_dir():
+                site.addsitedir(str(Path(entorno) / "Lib" / "site-packages"))
+                break
+        import pymupdf
+        from PIL import Image
+    return pymupdf, Image
+
+
+class Paginas:
+    """Dibuja paginas de una en una (PyMuPDF no admite varios hilos) y recuerda las ultimas."""
+
+    def __init__(self, cuantas=16):
+        self.cuantas, self.hechas, self.turno = cuantas, OrderedDict(), threading.Lock()
+
+    def pedir(self, carpeta, n, ancho):
+        """El JPEG de la pagina n, o None si la lectura ya no tiene su PDF."""
+        with self.turno:
+            clave = (str(carpeta), n, ancho)
+            if clave in self.hechas:
+                self.hechas.move_to_end(clave)
+                return self.hechas[clave]
+            pdf = pdf_de(carpeta)
+            if pdf is None:
+                return None
+            pymupdf, Image = _librerias()
+            # Se abre y se cierra cada vez: abierto, Windows no dejaria mover ni borrar el PDF.
+            with pymupdf.open(str(pdf)) as doc:
+                if not 1 <= n <= len(doc):
+                    raise ValueError(f"no hay página {n}")
+                pag = doc[n - 1]
+                z = ancho / pag.rect.width
+                pix = pag.get_pixmap(matrix=pymupdf.Matrix(z, z), alpha=False)
+                imagen = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+            salida = io.BytesIO()
+            imagen.save(salida, "JPEG", quality=85)
+            self.hechas[clave] = salida.getvalue()
+            while len(self.hechas) > self.cuantas:
+                self.hechas.popitem(last=False)
+            return self.hechas[clave]
+
+
 class Servidor(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = False
@@ -130,6 +204,7 @@ class Servidor(ThreadingHTTPServer):
         self.salidas = Path(salidas).resolve()
         self.clave = clave
         self.ultimo = time.time()
+        self.paginas = Paginas()
 
 
 class Manejador(BaseHTTPRequestHandler):
@@ -174,7 +249,7 @@ class Manejador(BaseHTTPRequestHandler):
         if carpeta.parent != self.server.salidas or not (carpeta / "visor.html").is_file():
             return None
         archivo = partes[3]
-        if archivo not in ("visor.html", "notas.json", "avance.json", "notas.md") and not (
+        if archivo not in ("visor.html", "notas.json", "avance.json", "notas.md") and not _RE_PAGINA.fullmatch(archivo) and not (
                 archivo.lower().endswith(".mp3") and (carpeta / archivo).is_file() and "/" not in archivo):
             return None
         return carpeta, archivo
@@ -191,6 +266,9 @@ class Manejador(BaseHTTPRequestHandler):
         carpeta, archivo = destino
         if carpeta == "vivo":
             return self._json(200, {"audiolector": True, "salidas": str(self.server.salidas)})
+        pagina = _RE_PAGINA.fullmatch(archivo)
+        if pagina:
+            return self._enviar_pagina(carpeta, int(pagina.group(1)), int(pagina.group(2)))
         ruta = carpeta / archivo
         if not ruta.is_file():
             return self._json(200, {}) if archivo.endswith(".json") else self._responder(404, b"{}")
@@ -198,6 +276,21 @@ class Manejador(BaseHTTPRequestHandler):
         if ruta.suffix.lower() != ".mp3":
             return self._responder(200, ruta.read_bytes(), tipo)
         self._enviar_audio(ruta, tipo)
+
+    def _enviar_pagina(self, carpeta, n, ancho):
+        """404: esta lectura no tiene PDF. 500: esa pagina no se pudo dibujar."""
+        if ancho not in ANCHOS:
+            return self._responder(400, b"{}")
+        try:
+            jpg = self.server.paginas.pedir(carpeta, n, ancho)
+        except Exception as e:          # un PDF dañado no puede tumbar el guardado de notas
+            return self._json(500, {"error": str(e)})
+        if jpg is None:
+            return self._responder(404, b"{}")
+        try:
+            self._responder(200, jpg, "image/jpeg")
+        except (ConnectionError, OSError):
+            pass                        # el visor ya paso a otra pagina
 
     def _enviar_audio(self, ruta, tipo):
         """El audio por pedazos: sin "Range", el navegador no deja saltar."""

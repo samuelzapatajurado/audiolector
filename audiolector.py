@@ -1833,6 +1833,95 @@ document.addEventListener('click', e => {
   if (abierto() && estrecho() && !e.target.closest('#indice, #abrir-indice')) ponerIndice(false);
 });
 
+// ---- Paginas nitidas: al acercarlas, el servidor las dibuja del PDF ----
+// La imagen que va adentro mide 1000 px de ancho. Si la pagina ocupa mas en la
+// pantalla, se pide otra a su medida y solo para las que estan a la vista. Sin
+// servidor o sin el PDF se queda la de siempre.
+const NIVELES = [1500, 2000, 2800, 3600];     // los mismos de servidor.py (ANCHOS)
+let sinNitidas = false, tNitidez = 0;
+function pedirNitidez() { clearTimeout(tNitidez); tNitidez = setTimeout(afinar, 160); }
+function soltarNitida(p) {
+  if (p.url) URL.revokeObjectURL(p.url);
+  p.url = null;
+  p.nitida = 0;
+}
+// Que sea la misma pagina: si el PDF cambio despues de hacer la lectura, los
+// renglones ya no caerian en su sitio. Se compara con la imagen que va adentro,
+// promediando cuadros: medido en 30 lecturas, la misma da 0.99 y otra, hasta 0.95.
+async function mismaPagina(n, nueva) {
+  const p = pags.get(n), suya = new Image();
+  if (Math.abs(nueva.naturalWidth * p.alto / (nueva.naturalHeight * p.ancho) - 1) > 0.02) return false;
+  suya.src = 'data:image/jpeg;base64,' + P[n];
+  await suya.decode();
+  return parecido(cuadros(suya, suya.naturalHeight), cuadros(nueva, suya.naturalHeight)) > 0.97;
+}
+// La pagina a 1000 px de ancho, promediada en 100 x 140 cuadros.
+function cuadros(im, H) {
+  const W = 1000, C = 100, porCuadro = W * H / (C * 140);
+  const l = document.createElement('canvas'), g = new Array(C * 140).fill(0);
+  l.width = W; l.height = H;
+  const c = l.getContext('2d', {willReadFrequently: true});
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(im, 0, 0, W, H);
+  const d = c.getImageData(0, 0, W, H).data;
+  for (let y = 0, i = 0; y < H; y++) {
+    const f = Math.floor(y * 140 / H) * C;
+    for (let x = 0; x < W; x++, i += 4) g[f + (x / 10 | 0)] += (d[i] + d[i + 1] + d[i + 2]) / porCuadro;
+  }
+  return g;
+}
+// Correlacion entre las dos: 1 si son iguales, cerca de 0 si no tienen que ver.
+function parecido(a, b) {
+  const media = x => x.reduce((s, v) => s + v, 0) / x.length, ma = media(a), mb = media(b);
+  let ab = 0, aa = 0, bb = 0;
+  for (let i = 0; i < a.length; i++) { const x = a[i] - ma, y = b[i] - mb; ab += x * y; aa += x * x; bb += y * y; }
+  return aa < 3e4 && bb < 3e4 ? 1 : ab / Math.sqrt(aa * bb || 1);     // dos paginas en blanco
+}
+function paginasALaVista() {
+  const h = hoja.getBoundingClientRect(), c = pagNums.indexOf(paginaEnCentro()), vistas = [];
+  const seVe = k => {
+    const r = pags.get(pagNums[k])?.el.getBoundingClientRect();
+    return !!r && r.bottom > h.top && r.top < h.bottom;
+  };
+  if (c < 0) return vistas;
+  vistas.push(pagNums[c]);
+  for (let k = c + 1; seVe(k); k++) vistas.push(pagNums[k]);
+  for (let k = c - 1; seVe(k); k--) vistas.push(pagNums[k]);
+  return vistas;
+}
+async function afinar() {
+  if (!EN_SERVIDOR || sinNitidas || vistaActual === 'texto' || hoja.clientWidth < 40) return;
+  for (const n of paginasALaVista()) {
+    const p = pags.get(n), hace = p.el.offsetWidth * devicePixelRatio;
+    if (hace <= 1080 || !p.img.getAttribute('src')) continue;
+    const nivel = NIVELES.find(x => x >= hace * 0.92) || NIVELES[NIVELES.length - 1];
+    if ((p.nitida || 0) >= nivel || (p.pidiendo || 0) >= nivel) continue;
+    p.pidiendo = nivel;
+    let url = null;
+    try {
+      const r = await fetch('pagina-' + n + '-' + nivel + '.jpg');
+      if (r.status === 404) { sinNitidas = true; return; }
+      if (!r.ok) { p.nitida = Infinity; continue; }
+      url = URL.createObjectURL(await r.blob());
+      const im = new Image();
+      im.src = url;
+      await im.decode();
+      const misma = await mismaPagina(n, im);
+      if (!p.img.getAttribute('src') || (p.nitida || 0) >= nivel) continue;
+      if (!misma) { p.nitida = Infinity; continue; }
+      soltarNitida(p);
+      p.img.src = p.url = url;
+      p.nitida = nivel;
+      url = null;
+    } catch (e) {                       // se corto: se vuelve a pedir la proxima vez
+    } finally {
+      if (url) URL.revokeObjectURL(url);
+      p.pidiendo = 0;
+    }
+  }
+}
+hoja.addEventListener('scroll', pedirNitidez, {passive: true});
+
 // ---- Pila continua de paginas del PDF con carga perezosa ----
 const vigiaPags = 'IntersectionObserver' in window ? new IntersectionObserver(entradas => {
   for (const e of entradas) {
@@ -1852,6 +1941,7 @@ function descargarPaginaEl(n) {
   if (!p) return;
   if (n === pagina || (actual >= 0 && F[actual] && F[actual].pag === n)) return;
   if (p.img.getAttribute('src')) p.img.removeAttribute('src');
+  soltarNitida(p);
 }
 function precargarVecinas(n) {
   const idx = pagNums.indexOf(n);
@@ -1894,6 +1984,7 @@ function mostrarPagina(n) {
     img = p.img;
     p.img.id = 'pagina';
     precargarVecinas(n);
+    pedirNitidez();
   }
   ponerPie();
 }
@@ -2052,6 +2143,7 @@ function aplicarZoom(z) {
     ? anchoPrincipal + pw - anchoHoja + 'px' : '';
   zoomVisto = z;
   pintarZoom();
+  pedirNitidez();
   return ajustarAnchoPaginas(pw);
 }
 function pintarZoom() {
@@ -2249,6 +2341,9 @@ document.getElementById('ver').addEventListener('change', e => document.body.cla
 const vistaModoEl = document.getElementById('vista-modo'), cabecera = document.querySelector('header');
 function medir() { document.documentElement.style.setProperty('--cabecera', cabecera.offsetHeight + 'px'); }
 let vistaActual = 'ambos';
+// Van antes de aplicarVista: las usa al abrir con una vista guardada.
+let selPdf = null;
+const barrita = document.getElementById('barrita');
 function aplicarVista(modo, guardar = false) {
   const hayPdf = pagNums.length > 0;
   vistaModoEl.hidden = !hayPdf;
@@ -2318,7 +2413,7 @@ const articulo = document.querySelector('article');
 const spanK = [];
 articulo.querySelectorAll('.f[data-k]').forEach(s => { spanK[+s.dataset.k] = s; });
 const nDeK = spanK.map(s => (s && s.id) ? +s.id.slice(1) : null);
-const barrita = document.getElementById('barrita'), editor = document.getElementById('editor'),
+const editor = document.getElementById('editor'),
       listaNotas = document.getElementById('lista-notas'), estadoEl = document.getElementById('estado-guardado'),
       textoNota = document.getElementById('texto-nota'), panel = document.getElementById('indice');
 let notas = [], seleccion = null, editando = null, tGuardar = 0, tReintento = 0;
@@ -2560,7 +2655,7 @@ function posicionar(el, r) {
   el.style.left = (x + scrollX) + 'px';
   el.style.top = (y + scrollY) + 'px';
 }
-let selPdf = null, dragPdf = null;
+let dragPdf = null;
 function kDeN(n) {
   const s = n >= 0 ? document.getElementById('f' + n) : null;
   return s && s.dataset.k != null ? +s.dataset.k : -1;
@@ -3187,6 +3282,26 @@ def guardar_portada(salida, pdf=None, paginas=None, ancho=180):
     return None
 
 
+PDF_COPIA = "documento.pdf"             # el mismo nombre en servidor.py
+
+
+def guardar_copia_pdf(salida, pdf):
+    """Deja una copia del PDF junto a la lectura: de ahi salen las paginas nitidas
+    al acercarlas, aunque el original se mueva o se borre."""
+    pdf, destino = Path(pdf), Path(salida) / PDF_COPIA
+    try:
+        if destino.is_file() and (pdf.resolve() == destino.resolve() or
+                                  (destino.stat().st_size, int(destino.stat().st_mtime))
+                                  == (pdf.stat().st_size, int(pdf.stat().st_mtime))):
+            return destino
+        tmp = destino.with_name(destino.name + ".tmp")
+        shutil.copy2(pdf, tmp)
+        os.replace(tmp, destino)
+        return destino
+    except OSError:
+        return None                     # sin la copia, la lectura sirve igual
+
+
 def armar_visor(salida, datos, piezas, pdf, mp3, paginas=None):
     """Escribe visor.html: las paginas del PDF, los renglones de cada frase y el audio.
 
@@ -3196,6 +3311,7 @@ def armar_visor(salida, datos, piezas, pdf, mp3, paginas=None):
     usadas = {f["pagina"] for p in piezas if p["tipo"] != "omitido" for f in p["frases"] if "ini" in f}
     if pdf:
         paginas = paginas_en_imagen(pdf, usadas)
+        guardar_copia_pdf(salida, pdf)
     guardar_portada(salida, pdf=pdf, paginas=paginas)
     # Un audio corto va dentro del visor, que asi es un solo archivo. Uno largo
     # lo haria pesar decenas de megas: se queda al lado y el visor lo nombra.
@@ -3222,6 +3338,8 @@ def rehacer_visor(carpeta):
         raise Problema(f"En {carpeta.name} no está el MP3.")
     pdf = guardado.get("pdf")
     pdf = Path(pdf) if pdf and Path(pdf).is_file() else None
+    if pdf is None and (carpeta / PDF_COPIA).is_file():
+        pdf = carpeta / PDF_COPIA
     viejo = carpeta / "visor.html"
     antes = viejo.stat() if viejo.is_file() else None
     # Sin el PDF, las paginas salen del visor que ya estaba.
@@ -3717,7 +3835,9 @@ def armar_paquete(carpeta, destino, ancho=PAQUETE_ANCHO):
     paginas = {}
     formato_img = "JPEG"
     pdf = guardado.get("pdf")
-    if pdf and Path(pdf).is_file():
+    if not (pdf and Path(pdf).is_file()):
+        pdf = carpeta / PDF_COPIA
+    if Path(pdf).is_file():
         try:
             webp = paginas_webp(pdf, usadas, ancho, calidad=68)
             if webp:
