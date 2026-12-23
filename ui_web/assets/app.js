@@ -1797,7 +1797,7 @@
         </div>
         <div class="aj-sec">
           <div class="aj-rotulo">Idioma de OCR (para páginas escaneadas)</div>
-          <select class="select-campo" id="aj-idioma-ocr" style="max-width:440px;">${ocrOpts}</select>
+          <select class="select-campo" id="aj-idioma-ocr" style="max-width:min(440px,100%);">${ocrOpts}</select>
           <p class="aj-texto-gris" style="margin-top:6px;">Latino cubre español, inglés, francés, portugués, italiano y alemán. Otros alfabetos se descargan aparte (~15–25 MB) solo si los eliges.</p>
         </div>
         <div class="aj-sec">
