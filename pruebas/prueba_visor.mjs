@@ -137,7 +137,7 @@ for (const visor of visores) {
     const k = F.findIndex((f, j) => j > F.length / 3 && f.caja && P[f.pag] && COLUMNAS[j] && COLUMNAS[j][1] - COLUMNAS[j][0] < 600);
     if (k < 0) return {nada: true};
     if (modoPagina === 'columna') document.getElementById('acercar').click();
-    marcar(k); await ${ESPERA_IMG}; await new Promise(r => setTimeout(r, 300));
+    marcar(k); await ${ESPERA_IMG}; await new Promise(r => setTimeout(r, 2000));   // que acabe el desplazamiento suave
     const antes = marco.offsetWidth;
     document.getElementById('acercar').click();
     await new Promise(r => setTimeout(r, 500));
@@ -145,17 +145,64 @@ for (const visor of visores) {
     const rr = (renglones.find(d => d.style.display !== 'none') || caja).getBoundingClientRect(), hh = hoja.getBoundingClientRect();
     const diag = JSON.stringify({r: [rr.left, rr.top, rr.right, rr.bottom].map(Math.round), h: [hh.left, hh.top, hh.right, hh.bottom].map(Math.round),
       st: hoja.scrollTop, sl: hoja.scrollLeft, alto: marco.offsetHeight, col: COLUMNAS[k], lin: F[k].lin, caja: F[k].caja});
-    marcar(k + 3); await new Promise(r => setTimeout(r, 700));
+    marcar(k + 3); await new Promise(r => setTimeout(r, 2000));
     const sigue = F[k + 3].pag !== pagina || !F[k + 3].caja || renglonALaVista();
     document.getElementById('acercar').click();
     await new Promise(r => setTimeout(r, 300));
     return {antes, cerca, ve, dice, sigue, vuelve: marco.offsetWidth === antes, hoja: hoja.clientWidth, diag}; })()`);
   if (zoom.nada) console.log('  (sin páginas de dos columnas: no se prueba el zoom)');
   else {
-    revisar(zoom.cerca > zoom.antes * 1.3 && zoom.dice === 'Página entera', `"Acercar" agranda la página a su columna (${zoom.antes} a ${zoom.cerca} px)`);
+    revisar(zoom.cerca > zoom.antes * 1.3 && zoom.dice === 'Página entera', `"Ajustar a la columna" agranda la página (${zoom.antes} a ${zoom.cerca} px)`);
     revisar(zoom.ve && zoom.sigue, 'acercada, la frase que suena queda a la vista y la sigue' + (zoom.ve && zoom.sigue ? '' : ' ' + zoom.diag + ' sigue=' + zoom.sigue));
     revisar(zoom.vuelve, '"Página entera" la devuelve a su tamaño');
   }
+
+  // ---- zoom a gusto: - y +, porcentaje, teclado y Ctrl con la rueda
+  const gusto = await evaluar(`(async () => {
+    const $ = x => document.getElementById(x), pausa = ms => new Promise(r => setTimeout(r, ms)), dice = () => parseInt($('zoom-valor').textContent);
+    const k = F.findIndex((f, j) => j > F.length / 3 && f.caja && P[f.pag] && F[j + 3] && F[j + 3].caja);
+    soltarTodo(); marcar(k); ponerZoom(1); await pausa(300);
+    const r = {}, w0 = marco.offsetWidth;
+    $('zoom-mas').click(); $('zoom-mas').click(); await pausa(300);
+    r.mas = dice() === 125 && Math.abs(marco.offsetWidth / w0 - 1.25) < 0.01 && renglonALaVista();
+    marcar(k + 3); await pausa(800);
+    r.sigue = dice() === 125 && renglonALaVista();
+    const doc = document.querySelector('.pag-hoja[data-p="' + F[k].pag + '"]');
+    r.cajas = Math.abs(doc.offsetHeight / doc.offsetWidth - pags.get(F[k].pag).alto / pags.get(F[k].pag).ancho) < 0.01;
+    // con el raton: el punto bajo el cursor no se mueve
+    mirarAparte('hoja'); hoja.scrollTop = Math.min(hoja.scrollTop, hoja.scrollHeight - hoja.clientHeight - 600);
+    const h = hoja.getBoundingClientRect(), x = h.left + h.width * .6, y = h.top + h.height * .4;
+    const bajo = () => { const el = document.elementsFromPoint(x, y).find(e => e.classList.contains('pag-hoja')); if (!el) return null;
+      const q = el.getBoundingClientRect(); return [+el.dataset.p, (x - q.left) / q.width, (y - q.top) / q.height]; };
+    let a = bajo(); if (!a) { hoja.scrollTop += 60; a = bajo(); }
+    const ev = new WheelEvent('wheel', {deltaY: -100, ctrlKey: true, bubbles: true, cancelable: true, clientX: x, clientY: y});
+    hoja.dispatchEvent(ev); const b = bajo();
+    r.rueda = ev.defaultPrevented && dice() > 125 && a[0] === b[0] && Math.abs(a[1] - b[1]) < .01 && Math.abs(a[2] - b[2]) < .01;
+    r.quieta = !!libreHoja; soltarHoja(true); await pausa(400);
+    const tecla = t => document.body.dispatchEvent(new KeyboardEvent('keydown', {key: t, bubbles: true}));
+    tecla('0'); r.cero = dice() === 100 && marco.offsetWidth === w0;
+    tecla('-'); r.menos = dice() === 90 && marco.offsetWidth < w0;
+    for (let i = 0; i < 20; i++) $('zoom-menos').click();
+    r.minimo = dice() === 50 && $('zoom-menos').disabled;
+    for (let i = 0; i < 20; i++) $('zoom-mas').click();
+    r.maximo = dice() === 300 && $('zoom-mas').disabled;
+    ponerZoom(1.5); aplicarVista('pdf'); await pausa(500);
+    const anc = hoja.clientWidth; ponerZoom(1); await pausa(200);
+    r.ensancha = anc > hoja.clientWidth * 1.15;
+    ponerZoom(1.5); aplicarVista('ambos'); await pausa(500);
+    ponerIndice(false); await pausa(200); const sin = marco.offsetWidth; ponerIndice(true); await pausa(200);
+    r.indice = sin > marco.offsetWidth && Math.abs(marco.offsetWidth / hoja.clientWidth - 1.5) < .02;
+    return r; })()`);
+  const DICE = {mas: '+ agranda la página a 125 % con la frase a la vista', sigue: 'con zoom, la página sigue la voz',
+    cajas: 'la página conserva su proporción', rueda: 'Ctrl y la rueda acercan sin mover lo que está bajo el cursor',
+    quieta: 'el zoom no hace volver a la voz si miras otra parte', cero: 'la tecla 0 vuelve al 100 %', menos: 'la tecla - aleja',
+    minimo: 'se detiene en 50 %', maximo: 'se detiene en 300 %', ensancha: 'en Solo PDF el panel crece con la página',
+    indice: 'abrir o cerrar el índice conserva el zoom'};
+  for (const c in DICE) revisar(gusto[c], DICE[c]);
+  await abrir(visor);
+  revisar(await evaluar(`document.getElementById('zoom-valor').textContent === '150 %' && Math.abs(marco.offsetWidth / hoja.clientWidth - 1.5) < .02`),
+          'el zoom se recuerda al volver a abrir');
+  await evaluar(`ponerZoom(1)`);
 
   // ---- mirar a otro lado: el texto y la pagina se quedan quietos, con boton para volver
   const libre = await evaluar(`(async () => {

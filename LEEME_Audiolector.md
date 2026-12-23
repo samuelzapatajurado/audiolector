@@ -164,6 +164,7 @@ C:\Herramientas\audiolector\.venv\Scripts\python.exe audiolector.py "DOCUMENTO.p
 | `--velocidad 1.0` | Velocidad de la voz al sintetizar |
 | `--pdf ruta` | PDF para el visor, si no está junto a la carpeta |
 | `--salida carpeta` | Dónde dejar los archivos |
+| `--actualizar-visor` | Con la carpeta de una lectura ya hecha: le pone a su visor los botones de hoy sin volver a sacar las páginas; tarda segundos |
 | `--rehacer-visor` | Con la carpeta de una lectura ya hecha: vuelve a armar su visor con el código de hoy, sin generar el audio |
 
 ## Qué deja
@@ -190,9 +191,15 @@ de 8 MB (unos 17 minutos) también va adentro y el visor es un solo archivo; si
 pesa más, el visor usa el `.mp3` que tiene al lado, así que hay que moverlos
 juntos. `visor.html#t=95` abre en el segundo 95.
 
-**Acercar y mirar a otro lado.** Sobre la página está "Acercar": agranda la página
-hasta que la columna que suena llena el ancho y la va siguiendo, igual que en el
-iPhone ("Página entera" la devuelve; se recuerda). Si mueves el texto (rueda,
+**El tamaño de la página.** Debajo de la página están "-", el porcentaje y "+": van
+del 50 al 300 %, también con las teclas + y - o con Ctrl y la rueda sobre la página
+(un clic en el porcentaje, o la tecla 0, vuelve al 100 %). El tamaño se recuerda para
+todas las lecturas y la página sigue la voz igual. En Solo PDF el panel se ensancha
+con la página mientras quepa en la ventana. "Ajustar a la columna" agranda sola la
+página hasta que la columna que suena llena el ancho y la va siguiendo, igual que en
+el iPhone ("Página entera" la devuelve).
+
+**Mirar a otro lado.** Si mueves el texto (rueda,
 teclado o barra) para mirar otro apartado, el texto se queda ahí y abajo aparece
 "Volver a la frase"; si mueves la página, aparece "Seguir la voz" y la página no
 cambia aunque la voz pase a otra. Vuelven a seguir la voz solos si la frase que

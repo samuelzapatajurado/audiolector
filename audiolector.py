@@ -1420,8 +1420,18 @@ main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:24px;max
 aside{position:sticky;top:calc(var(--cabecera,64px) + 12px);align-self:start;font:13px/1.4 system-ui,"Segoe UI",sans-serif;color:var(--suave)}
 #hoja{border:1px solid var(--linea);background:var(--fondo);border-radius:4px;overflow:auto;overscroll-behavior:contain;
   max-height:calc(100vh - var(--cabecera,64px) - 70px)}
-/* Acercar la pagina y volver a la frase que suena despues de mirar a otro lado */
-#hoja-botones{position:absolute;top:8px;right:20px;z-index:2;display:flex;gap:6px}
+/* El tamano de la pagina y volver a la frase que suena despues de mirar a otro lado.
+   Van debajo de la pagina: encima tapaban el texto al acercarla. */
+#hoja-botones{float:right;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin:8px 0 4px 14px}
+#zoom{display:flex;align-items:center;border:1px solid var(--linea);border-radius:16px;background:var(--papel);
+  overflow:hidden}
+#zoom button{font:13px/1.2 system-ui,"Segoe UI",sans-serif;border:0;background:none;color:var(--tinta);cursor:pointer;
+  padding:5px 0;min-width:32px}
+#zoom-menos,#zoom-mas{font-size:17px!important;line-height:1!important}
+#zoom #zoom-valor{min-width:52px;font-variant-numeric:tabular-nums}
+#zoom button:hover:not(:disabled){color:var(--acento);background:color-mix(in srgb,var(--acento) 12%,transparent)}
+#zoom button:focus-visible{outline:2px solid var(--acento);outline-offset:-2px;border-radius:14px}
+#zoom button:disabled{color:var(--suave);opacity:.5;cursor:default}
 .pastilla{font:13px/1.2 system-ui,"Segoe UI",sans-serif;padding:5px 12px;border:1px solid var(--linea);border-radius:16px;
   background:var(--papel);color:var(--tinta);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.14)}
 .pastilla:hover{border-color:var(--acento);color:var(--acento)}
@@ -1431,7 +1441,7 @@ aside{position:sticky;top:calc(var(--cabecera,64px) + 12px);align-self:start;fon
 #volver-frase{position:sticky;bottom:20px;display:block;margin:14px auto 0;z-index:3;font-size:14px;padding:7px 16px}
 /* Los recuadros se miden contra cada pagina (.pag-hoja), no contra la caja con
    barra de desplazamiento: si no, se corren hacia arriba cuando la pagina no cabe. */
-#marco{position:relative;display:flex;flex-direction:column;gap:10px}
+#marco{position:relative;display:flex;flex-direction:column;gap:10px;margin:0 auto}
 .pag-hoja{position:relative;width:100%;flex:0 0 auto;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.1);overflow:hidden;
   -webkit-user-select:none;user-select:none}
 .pag-hoja img{display:block;width:100%;height:100%;transition:opacity .15s}
@@ -1459,9 +1469,11 @@ body.limpio del,body.limpio details.omitido{display:none}
 body.sin-pagina aside{display:none}
 body.sin-pagina main{grid-template-columns:minmax(0,1fr);max-width:820px}
 body.solo-pdf article{display:none}
-body.solo-pdf main{grid-template-columns:minmax(0,1fr);max-width:980px}
+body.solo-pdf main{grid-template-columns:minmax(0,1fr);max-width:980px;padding:12px 16px 8px}
 body.solo-pdf aside{position:relative;top:auto}
-body.solo-pdf #hoja{max-height:calc(100vh - var(--cabecera,64px) - 70px)}
+/* Pagina, pie y margenes caben justos: la ventana no se mueve y los botones no se esconden tras la cabecera. */
+body.solo-pdf #hoja{max-height:calc(100vh - var(--cabecera,64px) - 68px)}
+body.solo-pdf #pie{margin:6px 0 0}
 .vista-modo{display:inline-flex;align-items:center;padding:2px;gap:2px;border:1px solid var(--linea);
   border-radius:8px;background:var(--fondo)}
 .vista-modo[hidden]{display:none}
@@ -1631,10 +1643,14 @@ nav#indice.en-notas #vista-indice,nav#indice:not(.en-notas) #vista-notas{display
     </div>
   </nav>
   <aside>
+    <div id="hoja"><div id="marco"></div></div>
     <div id="hoja-botones">
       <button type="button" class="pastilla volver" id="seguir-voz" hidden title="Volver a la frase que suena">Seguir la voz</button>
-      <button type="button" class="pastilla" id="acercar" title="Acercar la página a la columna que se lee">Acercar</button></div>
-    <div id="hoja"><div id="marco"></div></div>
+      <div id="zoom" role="group" aria-label="Tamaño de la página">
+        <button type="button" id="zoom-menos" aria-label="Alejar" title="Alejar (tecla -)">−</button>
+        <button type="button" id="zoom-valor" title="Volver al 100 % (tecla 0)">100 %</button>
+        <button type="button" id="zoom-mas" aria-label="Acercar" title="Acercar (tecla +, o Ctrl y la rueda del ratón)">+</button></div>
+      <button type="button" class="pastilla" id="acercar">Ajustar a la columna</button></div>
     <p id="pie"></p>
   </aside>
   <article>
@@ -1775,6 +1791,7 @@ function ponerIndice(si, guardar) {
   document.body.classList.toggle('con-indice', si);
   botonIndice.setAttribute('aria-expanded', String(si));
   if (guardar) try { localStorage.setItem('audiolector-indice', si ? '1' : '0'); } catch (e) {}
+  remedirPagina();
   if (si) { verEnLista(lista.querySelector('li.aqui')); verEnTira(minis[paginaTira]); }
 }
 function irA(ms) {
@@ -1993,9 +2010,19 @@ function anchosDeColumna() {
 }
 const COLUMNAS = anchosDeColumna(), botonAcercar = document.getElementById('acercar');
 const entre = (x, a, b) => Math.min(Math.max(x, a), b);
-let modoPagina = 'entera', anchoMarco = 0;
-try { if (localStorage.getItem('audiolector-pagina') === 'columna') modoPagina = 'columna'; } catch (e) {}
+// entera: la pagina al ancho del panel. columna: se ajusta sola a lo que suena.
+// manual: el tamano que cada quien elige, y se queda asi en todas las lecturas.
+const ZOOM_MIN = 0.5, ZOOM_MAX = 3, PASOS_ZOOM = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+let modoPagina = 'entera', zoomManual = 1, zoomVisto = 1, anchoMarco = 0, anchoHoja = 0, anchoPrincipal = 0;
+const principal = document.querySelector('main'), zoomMenos = document.getElementById('zoom-menos'),
+      zoomMas = document.getElementById('zoom-mas'), zoomValor = document.getElementById('zoom-valor');
+try {
+  const modo = localStorage.getItem('audiolector-pagina'), z = +localStorage.getItem('audiolector-zoom');
+  if (modo === 'columna') modoPagina = 'columna';
+  else if (modo === 'manual' && z >= ZOOM_MIN && z <= ZOOM_MAX) { modoPagina = 'manual'; zoomManual = z; }
+} catch (e) {}
 function zoomDe(k) {
+  if (modoPagina === 'manual') return zoomManual;
   const col = COLUMNAS[k];
   if (modoPagina !== 'columna' || !col) return 1;
   return entre(940 / Math.max(col[1] - col[0], 80), 1, 2.6);
@@ -2011,14 +2038,83 @@ function ajustarAnchoPaginas(pw) {
   }
   return true;
 }
-// Que la frase quede a la vista dentro de la pila continua de paginas, con el zoom de su columna.
+// El ancho de la pagina con ese zoom. En Solo PDF el panel crece con la pagina
+// mientras haya ventana, para no obligar a moverla de lado.
+function aplicarZoom(z) {
+  if (!anchoHoja) {
+    principal.style.maxWidth = '';
+    anchoHoja = hoja.clientWidth;
+    anchoPrincipal = principal.offsetWidth;
+  }
+  if (anchoHoja < 40) { anchoHoja = 0; return false; }
+  const pw = z === 1 ? 0 : Math.round(anchoHoja * z);
+  principal.style.maxWidth = vistaActual === 'pdf' && modoPagina === 'manual' && z > 1
+    ? anchoPrincipal + pw - anchoHoja + 'px' : '';
+  zoomVisto = z;
+  pintarZoom();
+  return ajustarAnchoPaginas(pw);
+}
+function pintarZoom() {
+  zoomValor.textContent = Math.round(zoomVisto * 100) + ' %';
+  zoomMenos.disabled = zoomVisto <= ZOOM_MIN;
+  zoomMas.disabled = zoomVisto >= ZOOM_MAX;
+}
+// Cambia el tamano sin perder el sitio: lo que esta en (x, y) sigue ahi; sin
+// punto, el centro del panel. Si la voz se queda por fuera, vuelve a ella.
+function cambiarTamano(cambio, x, y) {
+  const r = hoja.getBoundingClientRect();
+  if (r.width < 40) { cambio(); return; }
+  const seguia = !libreHoja && actual >= 0;
+  if (x == null) { x = r.left + hoja.clientWidth / 2; y = r.top + hoja.clientHeight / 2; }
+  const p = pags.get(pagNums.find(n => pags.get(n).el.getBoundingClientRect().bottom >= y) ?? pagNums[pagNums.length - 1]);
+  const a = p.el.getBoundingClientRect(), fx = (x - a.left) / a.width, fy = (y - a.top) / a.height;
+  cambio();
+  const b = p.el.getBoundingClientRect();
+  hoja.scrollTo({left: hoja.scrollLeft + b.left + fx * b.width - x, top: hoja.scrollTop + b.top + fy * b.height - y,
+    behavior: 'instant'});
+  if (seguia && !renglonALaVista()) encuadrar(actual, false);
+}
+function ponerZoom(z, x, y) {
+  z = entre(Math.round(z * 100) / 100, ZOOM_MIN, ZOOM_MAX);
+  if (z === zoomVisto && modoPagina !== 'columna') return;
+  cambiarTamano(() => {
+    modoPagina = z === 1 ? 'entera' : 'manual';
+    zoomManual = z;
+    aplicarZoom(z);
+  }, x, y);
+  try {
+    localStorage.setItem('audiolector-pagina', modoPagina);
+    localStorage.setItem('audiolector-zoom', String(z));
+  } catch (e) {}
+  pintarAcercar();
+}
+const pasoZoom = d => ponerZoom(d > 0 ? PASOS_ZOOM.find(z => z > zoomVisto + 0.004) ?? ZOOM_MAX
+                                      : PASOS_ZOOM.findLast(z => z < zoomVisto - 0.004) ?? ZOOM_MIN);
+// Cambio el ancho de la ventana o del panel: se vuelve a medir y se conserva el zoom.
+function remedirPagina() {
+  anchoHoja = 0;
+  anchoMarco = -1;
+  if (vistaActual === 'texto' || !pagNums.length) return;
+  if (actual >= 0 && !libreHoja) encuadrar(actual, false);
+  else cambiarTamano(() => aplicarZoom(zoomDe(enFoco())));
+}
+zoomMenos.addEventListener('click', () => pasoZoom(-1));
+zoomMas.addEventListener('click', () => pasoZoom(1));
+zoomValor.addEventListener('click', () => ponerZoom(1));
+// Ctrl y la rueda (o pellizcar en el panel tactil) sobre la pagina: solo crece la pagina, no toda la ventana.
+hoja.addEventListener('wheel', e => {
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  const d = entre(e.deltaY * (e.deltaMode ? 30 : 1), -100, 100);
+  ponerZoom(zoomVisto * Math.exp(-d * 0.0015) + (d < 0 ? 0.004 : -0.004), e.clientX, e.clientY);
+}, {passive: false});
+// Que la frase quede a la vista dentro de la pila continua de paginas, con el zoom que haya.
 function encuadrar(k, suave = true) {
   const f = F[k], p = f ? pags.get(f.pag) : null;
   if (!f || !f.caja || !p) return;
-  const W = hoja.clientWidth, H = hoja.clientHeight, z = zoomDe(k);
-  if (W < 40 || H < 40) return;
-  const pw = z > 1 ? Math.round(W * z) : 0;
-  if (ajustarAnchoPaginas(pw)) suave = false;
+  if (hoja.clientWidth < 40 || hoja.clientHeight < 40) return;
+  if (aplicarZoom(zoomDe(k))) suave = false;
+  const W = hoja.clientWidth, H = hoja.clientHeight;
   precargarVecinas(f.pag);
   const ancho = p.el.offsetWidth, alto = p.el.offsetHeight, pagTop = p.el.offsetTop;
   if (alto < 50) return;
@@ -2036,8 +2132,8 @@ function encuadrar(k, suave = true) {
     hoja.scrollTo({left, top, behavior: suave ? 'smooth' : 'auto'});
 }
 function pintarAcercar() {
-  botonAcercar.textContent = modoPagina === 'columna' ? 'Página entera' : 'Acercar';
-  botonAcercar.title = modoPagina === 'columna' ? 'Ver la página completa' : 'Acercar la página a la columna que se lee';
+  botonAcercar.textContent = modoPagina === 'columna' ? 'Página entera' : 'Ajustar a la columna';
+  botonAcercar.title = modoPagina === 'columna' ? 'Ver la página completa' : 'Acercar sola la página a la columna que se lee';
 }
 botonAcercar.addEventListener('click', () => {
   modoPagina = modoPagina === 'columna' ? 'entera' : 'columna';
@@ -2128,7 +2224,7 @@ function marcar(i) {
   if (!libreHoja) { mostrarPagina(f.pag); colocar(f); }
   else colocar(f, false);
 }
-addEventListener('resize', () => { anchoMarco = -1; if (actual >= 0) colocar(F[actual], !libreHoja); });
+addEventListener('resize', () => { remedirPagina(); if (actual >= 0) colocar(F[actual], false); });
 function cualSuena(ms) {
   let a = 0, b = F.length - 1, r = -1;
   while (a <= b) { const m = (a + b) >> 1; if (F[m].ini <= ms) { r = m; a = m + 1; } else b = m - 1; }
@@ -2172,8 +2268,10 @@ function aplicarVista(modo, guardar = false) {
   }
   medir();
   anchoMarco = -1;
+  anchoHoja = 0;
+  principal.style.maxWidth = '';
   requestAnimationFrame(() => {
-    if (vistaActual !== 'texto') encuadrar(enFoco(), false);
+    if (vistaActual !== 'texto') { aplicarZoom(zoomDe(enFoco())); encuadrar(enFoco(), false); }
     if (vistaActual !== 'pdf' && !libreTexto && actual >= 0) {
       const el = document.getElementById('f' + F[actual].n);
       if (el) el.scrollIntoView({block: 'center', behavior: 'auto'});
@@ -2197,6 +2295,9 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'Escape' && abierto() && estrecho()) ponerIndice(false);
   else if ((e.key === 'i' || e.key === 'I') && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))
     ponerIndice(!abierto(), true);
+  else if (/^[-+0]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && vistaActual !== 'texto' && pagNums.length
+           && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))
+    e.key === '0' ? ponerZoom(1) : pasoZoom(e.key === '+' ? 1 : -1);
 });
 // El indice abre solo en pantallas anchas, salvo que la ultima vez se haya cerrado.
 let preferido = null;
@@ -3135,6 +3236,40 @@ def rehacer_visor(carpeta):
     return carpeta / "visor.html"
 
 
+def actualizar_visor(carpeta):
+    """Le pone a un visor ya hecho la plantilla de ahora, con sus mismos datos.
+
+    A diferencia de rehacer_visor no vuelve a sacar las paginas ni a buscar los
+    renglones: el texto, las frases, las paginas y el audio pasan tal cual.
+    Devuelve False si ya estaba al dia.
+    """
+    ruta = Path(carpeta) / "visor.html"
+    antes = ruta.stat()
+    with ruta.open(encoding="utf-8", newline="") as f:
+        viejo = f.read().replace("\r\n", "\n")
+    datos = {}
+    for clave, patron in (
+        ("DETALLE", r"<h1>.*?<small>(.*?)</small></h1>"),
+        ("TITULO", r"<title>Audiolector: (.*?)</title>"),
+        ("AUDIO", r'<audio id="audio"[^>]* src="([^"]*)"'),
+        ("TEXTO", r"<article>\n(.*?)\n    <button type=\"button\" class=\"pastilla volver\" id=\"volver-frase\""),
+        ("FRASES", r"^const F = (.*);$"), ("INDICE", r"^const I = (.*);$"), ("MINIATURAS", r"^const M = (.*);$"),
+        ("PAGINAS", r"^const P = (.*);$"), ("MEDIDAS", r"^const D = (.*);$"),
+    ):
+        # Los datos van en un solo renglon; lo demas puede ocupar varios.
+        m = re.search(patron, viejo, re.M if patron.startswith("^") else re.S)
+        if not m:
+            raise Problema(f"El visor de {ruta.parent.name} es de una versión anterior: hay que usar --rehacer-visor.")
+        datos[clave] = m.group(1)
+    # De una sola pasada: un dato que llevara por casualidad otra marca adentro no se toca.
+    nuevo = re.sub(r"__(" + "|".join(datos) + ")__", lambda m: datos[m.group(1)], VISOR)
+    if nuevo == viejo:
+        return False
+    _escribir_atomico(ruta, nuevo)
+    os.utime(ruta, (antes.st_atime, antes.st_mtime))
+    return True
+
+
 def etiquetas_previas(salida):
     """Las etiquetas que tenia una lectura que se va a rehacer."""
     try:
@@ -3804,6 +3939,8 @@ def main(argv):
                     help="contar cada paso en líneas JSON por la salida (lo usa la ventana)")
     ap.add_argument("--rehacer-visor", action="store_true",
                     help="la carpeta es una lectura ya hecha: solo volver a armar su visor")
+    ap.add_argument("--actualizar-visor", action="store_true",
+                    help="la carpeta es una lectura ya hecha: ponerle a su visor los botones de ahora, sin rehacerlo")
     ap.add_argument("--paquete", metavar="DESTINO",
                     help="la carpeta es una lectura ya hecha: guardar en DESTINO su paquete para la app del celular")
     ap.add_argument("--muestras-voz", nargs="+", metavar="VOZ[:ACENTO]",
@@ -3812,6 +3949,12 @@ def main(argv):
     if a.muestras_voz:
         pedidas = [(x.split(":")[0], (x.split(":") + ["latino"])[1]) for x in a.muestras_voz]
         hacer_muestras(pedidas, a.carpeta)
+        return
+    if a.actualizar_visor:
+        try:
+            print("Actualizado" if actualizar_visor(a.carpeta) else "Ya estaba al día")
+        except (Problema, OSError) as e:
+            raise SystemExit(str(e)) from None
         return
     if a.rehacer_visor or a.paquete:
         try:
