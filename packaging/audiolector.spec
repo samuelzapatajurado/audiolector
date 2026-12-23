@@ -1,6 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
 """
-Audiolector v1.0.1: PyInstaller Specification (onedir mode, 100 % ONNX, sin PyTorch)
+Audiolector v1.1.0: PyInstaller Specification (onedir mode, 100 % ONNX, sin PyTorch)
 ======================================================================================
 Autor: Samuel Zapata Jurado
 Institución: Corporación Universitaria Minuto de Dios – UNIMINUTO

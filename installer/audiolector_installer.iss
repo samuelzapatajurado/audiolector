@@ -1,5 +1,5 @@
 ; =============================================================================
-; Inno Setup 6 Installer Script: Audiolector v1.0.1
+; Inno Setup 6 Installer Script: Audiolector v1.1.0
 ; =============================================================================
 ; Autor: Samuel Zapata Jurado
 ; Institución: Corporación Universitaria Minuto de Dios, UNIMINUTO
@@ -7,7 +7,7 @@
 ; =============================================================================
 
 #define MyAppName "Audiolector"
-#define MyAppVersion "1.0.1"
+#define MyAppVersion "1.1.0"
 #define MyAppPublisher "Samuel Zapata Jurado (Corporación Universitaria Minuto de Dios, UNIMINUTO)"
 #define MyAppExeName "Audiolector.exe"
 #define MyAppId "{{A7D4E218-6F3B-4B92-9A14-8C30F51B2E41}}"

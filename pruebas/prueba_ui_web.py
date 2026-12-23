@@ -328,6 +328,31 @@ class TestAudiolectorUIWeb(unittest.TestCase):
             N.A.archivo_de_muestra = orig
             b.cerrar_limpio()
 
+    def test_lectura_de_otra_version_se_pone_al_dia(self):
+        """Al abrir una lectura vieja cambia solo la plantilla; al día, no se toca; si no se puede, no estorba."""
+        import audiolector as A
+
+        with tempfile.TemporaryDirectory() as td:
+            c = Path(td)
+            datos = {"titulo": "Prueba", "voz": "x", "idioma_largo": "español", "duracion": 10, "carpeta": "x"}
+            nuevo = A.VISOR
+            for k, v in (("PLANTILLA", A.PLANTILLA), ("TITULO", datos["titulo"]), ("DETALLE", "d"), ("AUDIO", "a.mp3"),
+                         ("TEXTO", "<p>Hola</p>"), ("FRASES", "[]"), ("INDICE", "[]"), ("MINIATURAS", "{}"),
+                         ("PAGINAS", '{"1":"abc"}'), ("MEDIDAS", "{}")):
+                nuevo = nuevo.replace(f"__{k}__", v)
+            viejo = nuevo.replace(f'<meta name="audiolector-plantilla" content="{A.PLANTILLA}">\n', "").replace("async function afinar", "async function otra")
+            pdf = c / "original.pdf"
+            pdf.write_bytes(b"%PDF-1.4 prueba")
+            (c / "visor_datos.json").write_text(json.dumps({"pdf": str(pdf)}), encoding="utf-8")
+            (c / "visor.html").write_text(viejo, encoding="utf-8", newline="")
+            self.assertTrue(A.poner_al_dia(c))
+            self.assertEqual((c / "visor.html").read_text(encoding="utf-8"), nuevo)
+            self.assertEqual((c / "documento.pdf").read_bytes(), pdf.read_bytes())
+            self.assertFalse(A.poner_al_dia(c))
+            (c / "visor.html").write_text("<html>muy viejo</html>", encoding="utf-8")
+            self.assertFalse(A.poner_al_dia(c))
+            self.assertEqual((c / "visor.html").read_text(encoding="utf-8"), "<html>muy viejo</html>")
+
     def test_biblioteca_etiquetas_renombrar_y_borrar(self):
         c0 = _crear_lectura(self.salidas, self.convertidos, "L0", titulo="Primera", conv_nombre="conv_unica", etiquetas=["Tesis"])
         c1 = _crear_lectura(self.salidas, self.convertidos, "L1", titulo="Segunda", conv_nombre="conv_compartida")

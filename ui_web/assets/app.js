@@ -389,7 +389,7 @@
     } else if (state.pestana === "lecturas") {
       renderPieLecturas();
     } else if (state.pestana === "ajustes") {
-      const ver = (state.ajustes && state.ajustes.version) || "1.0.1";
+      const ver = (state.ajustes && state.ajustes.version) || "1.1.0";
       ponerPie({
         detalle: `Audiolector v${ver} · todo se procesa en este equipo.`,
         botones: [{ texto: "Ver registro", estilo: "fantasma", comando: abrirModalRegistro }],
@@ -1686,7 +1686,7 @@
       const r = await api.obtener_licencias();
       if (r) {
         $("reg-texto").textContent = r.texto || "";
-        $("reg-ruta").textContent = `Audiolector v${(state.ajustes && state.ajustes.version) || "1.0.1"} · ${r.licencia || "GNU AGPL-3.0"}`;
+        $("reg-ruta").textContent = `Audiolector v${(state.ajustes && state.ajustes.version) || "1.1.0"} · ${r.licencia || "GNU AGPL-3.0"}`;
       }
     }
     $("modal-registro").classList.remove("oculto");

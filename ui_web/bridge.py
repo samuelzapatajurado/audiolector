@@ -929,6 +929,7 @@ class AudiolectorBridge:
         def trabajo():
             try:
                 if visor.parent.resolve().parent == self._salidas.resolve():
+                    A.poner_al_dia(visor.parent)
                     base = N.asegurar_servidor(self._salidas)
                     if base and webbrowser.open(N.direccion_de_lectura(base, visor.parent)):
                         return

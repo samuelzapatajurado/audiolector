@@ -5,10 +5,12 @@ proyecto: Audiolector
 actualizado: 2026-12-23
 ---
 
-# Audiolector v1.0.1
+# Audiolector v1.1.0
 
 Aplicación de escritorio libre (**GNU AGPL-3.0**) y 100 % local que convierte documentos académicos (PDF digitales o escaneados, Word `.docx`, imágenes o carpetas convertidas por [[MOC_MinerU|_MinerU]]) en audio sincronizado, saltándose lo que estorba al oído. Índice del proyecto: [[MOC_Audiolector]].
 
+> **Novedades v1.1.0 (2026-12-23):** zoom a gusto en el visor (50 a 300 %) y páginas nítidas al acercarlas; las lecturas vuelven a abrir donde ibas aunque hayan quedado en "Solo PDF" o "Solo texto"; la pantalla Nueva lectura ya no se desborda con el texto de Windows agrandado; las lecturas de versiones anteriores se ponen al día solas al abrirlas.
+>
 > **Novedades v1.0.1 (2026-12-12):** el instalador lleva en `licencias/` el texto completo de la licencia de cada librería incluida. No cambia el funcionamiento. La carpeta se arma con `packaging/reunir_licencias.py`; después de compilar, `packaging/reunir_licencias.py --revisar DIST` avisa si alguna librería quedó sin texto.
 >
 > **Novedades v1.0.0 (2026-12-08):**
@@ -207,8 +209,8 @@ por la nítida, solo en las páginas a la vista. Todo pasa en el PC, sin interne
 Usa `documento.pdf` de la carpeta de la lectura y, si no está, el original donde
 estaba. Se queda la imagen de siempre, algo borrosa al acercar, si la lectura no
 tiene PDF, si el PDF cambió y ya no es la misma página, o si el visor se abre como
-archivo y no desde Audiolector. A una lectura hecha antes de este cambio hay que
-pasarle `--actualizar-visor`.
+archivo y no desde Audiolector. Las lecturas de una versión anterior se
+ponen al día solas al abrirlas desde Audiolector (o con `--actualizar-visor`).
 
 **Mirar a otro lado.** Si mueves el texto (rueda,
 teclado o barra) para mirar otro apartado, el texto se queda ahí y abajo aparece

@@ -1,4 +1,4 @@
-# Licencias y avisos de terceros: Audiolector v1.0.1
+# Licencias y avisos de terceros: Audiolector v1.1.0
 
 **Audiolector** se distribuye como software libre bajo la **GNU Affero General Public License v3.0 (AGPL-3.0)** (ver archivo `LICENSE`).
 

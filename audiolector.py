@@ -1387,6 +1387,7 @@ VISOR = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="audiolector-plantilla" content="__PLANTILLA__">
 <title>Audiolector: __TITULO__</title>
 <style>
 :root{--fondo:#f5f4ef;--papel:#fff;--tinta:#1c1c1e;--suave:#6a6a70;--linea:#dcdad2;--marca:#ffe27a;
@@ -3046,6 +3047,8 @@ if (EN_SERVIDOR) setInterval(() => fetch('../../vivo', {cache: 'no-store'}).catc
 </body>
 </html>
 """
+# Que version de la plantilla lleva un visor: con esto se sabe, sin leerlo entero, si hay que ponerlo al dia.
+PLANTILLA = hashlib.sha256(VISOR.encode("utf-8")).hexdigest()[:12]
 
 
 def _plural(n, clase):
@@ -3201,7 +3204,7 @@ def visor(datos, piezas, fuente_audio, paginas):
 
     minis, medidas = miniaturas_y_medidas(paginas)
     detalle =(f"Voz {datos['voz']} · {_reloj(datos['duracion'])} · {datos['tramo']}")
-    return (VISOR.replace("__TITULO__", e(datos["titulo"])).replace("__DETALLE__", e(detalle))
+    return (VISOR.replace("__PLANTILLA__", PLANTILLA).replace("__TITULO__", e(datos["titulo"])).replace("__DETALLE__", e(detalle))
             .replace("__TEXTO__", "\n".join(cuerpo))
             .replace("__FRASES__", json.dumps(tabla, separators=(",", ":")))
             .replace("__INDICE__", json.dumps(indice(titulos, tabla) if tabla else [], ensure_ascii=False,
@@ -3354,6 +3357,27 @@ def rehacer_visor(carpeta):
     return carpeta / "visor.html"
 
 
+def poner_al_dia(carpeta):
+    """Antes de abrir una lectura: si su visor es de otra version de Audiolector, le
+    pone la plantilla de ahora y guarda la copia del PDF. Si ya esta al dia, solo mira
+    el comienzo del archivo. Un visor que no se pueda cambiar se abre como esta."""
+    carpeta = Path(carpeta)
+    try:
+        with (carpeta / "visor.html").open(encoding="utf-8") as f:
+            if f'content="{PLANTILLA}"' in f.read(2000):
+                return False
+        if not (carpeta / PDF_COPIA).is_file():
+            guardado = json.loads((carpeta / "visor_datos.json").read_text(encoding="utf-8"))
+            if guardado.get("pdf") and Path(guardado["pdf"]).is_file():
+                guardar_copia_pdf(carpeta, guardado["pdf"])
+    except (OSError, ValueError, AttributeError, TypeError):
+        pass
+    try:
+        return actualizar_visor(carpeta)
+    except (Problema, OSError, ValueError):
+        return False
+
+
 def actualizar_visor(carpeta):
     """Le pone a un visor ya hecho la plantilla de ahora, con sus mismos datos.
 
@@ -3379,6 +3403,7 @@ def actualizar_visor(carpeta):
         if not m:
             raise Problema(f"El visor de {ruta.parent.name} es de una versión anterior: hay que usar --rehacer-visor.")
         datos[clave] = m.group(1)
+    datos["PLANTILLA"] = PLANTILLA
     # De una sola pasada: un dato que llevara por casualidad otra marca adentro no se toca.
     nuevo = re.sub(r"__(" + "|".join(datos) + ")__", lambda m: datos[m.group(1)], VISOR)
     if nuevo == viejo:
